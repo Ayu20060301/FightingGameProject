@@ -42,20 +42,31 @@ public enum AnimationState
     NormalAttack3,  
     NormalAttack4,    
 
+    //=============
+
     LowAttack,      //下攻撃
     
     ForwardAttack,  //前攻撃
 
-    AirAttack,     //空中攻撃
+    //============
+    //空中攻撃
+    //============
+    AirAttack,    
     
+    AirAttack_Out,
+
+    //============
+
     CrouchAttack, //しゃがみ攻撃
 
     //ダメージを受けた際の各アニメーション
     Hit,            //立ち喰らい
   
+    HitDrop_In,
+    HitDrop_Place,
 
-
-    
+    GetUp,
+  
     //=====回避=====
 
     
@@ -104,13 +115,17 @@ public class PlayerAnimator
         { AnimationState.LowAttack,      "LowAttack"},
         { AnimationState.ForwardAttack,  "ForwardAttack"},
         { AnimationState.AirAttack,      "AirAttack"},
+        { AnimationState.AirAttack_Out,  "AirAttack_Out"},
         { AnimationState.CrouchAttack,   "CrouchAttack"},
         { AnimationState.Hit,            "Hit"},
+        { AnimationState.HitDrop_In,     "HitDrop_In"},
+        { AnimationState.HitDrop_Place,  "HitDrop_Place"},
+        { AnimationState.GetUp,          "GetUp"},
         { AnimationState.Dodge_Forward,  "Dodge_Forward"},
         { AnimationState.Dodge_Back,     "Dodge_Back"},
         { AnimationState.Death,          "Death"},
-        { AnimationState.Down_In,           "Down_In"},
-        { AnimationState.Down_Loop,           "Down_In"},
+        { AnimationState.Down_In,        "Down_In"},
+        { AnimationState.Down_Loop,      "Down_Loop"},
     };
 
     private readonly Animator m_Anim;

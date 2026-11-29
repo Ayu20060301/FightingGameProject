@@ -61,14 +61,7 @@ public class PlayerJumpState : PlayerState
         {
             case Phase.Air:
                 //空中攻撃
-                if(m_Player.Input.IsNormalAttack || m_Player.Input.IsNormalAttack)
-                {
-                    m_Player.ChangeState(m_Player.NormalAttackState);
-                    return;
-                }
-
-                //下入力
-                if(m_Player.Input.IsLowAttack)
+                if(m_Player.Input.IsNormalAttack || m_Player.Input.IsLowAttack)
                 {
                     m_Player.ChangeState(m_Player.AirAttackState);
                     return;
