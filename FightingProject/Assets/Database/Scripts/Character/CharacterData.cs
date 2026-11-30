@@ -1,3 +1,4 @@
+using Unity.VisualScripting;
 using UnityEngine;
 
 /// <summary>
@@ -70,6 +71,10 @@ public class CharacterData : ScriptableObject
     private AttackData m_AirAttack;
     [SerializeField]
     private AttackData m_CrouchAttack;
+
+    [Header("コマンド技")]
+    [Tooltip("このキャラが使えるコマンド技")]
+    public CommandData[] commands;
 
     /// <summary>
     /// スロットから攻撃データを取得

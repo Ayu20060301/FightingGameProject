@@ -777,7 +777,7 @@ AnimatorState:
   m_TimeParameterActive: 0
   m_Motion: {fileID: 1827226128182048838, guid: f8292458a7f0eed4d89d9a4e2d86a77a, type: 3}
   m_Tag: 
-  m_SpeedParameter: Walk
+  m_SpeedParameter: 
   m_MirrorParameter: 
   m_CycleOffsetParameter: 
   m_TimeParameter: 

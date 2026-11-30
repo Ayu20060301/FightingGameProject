@@ -17,11 +17,17 @@ public static class DirectionExtensions
 
 
     //左右を反転した方向を返す(テンキー配置の左列と右列を入れ替える)
-    public static Direction Mirror(this Direction dir)
+    public static Direction Mirror(this Direction direction)
     {
-        int n = (int)dir;
-        int col = (n - 1) % 3; //0:左 1:中央 2:右
-        int row = (n - 1) / 3;
-        return (Direction)(row * 3 + (2 - col) + 1);
+       switch(direction)
+        {
+            case Direction.Left:      return Direction.Right;
+            case Direction.Right:     return Direction.Left;
+            case Direction.UpLeft:    return Direction.UpRight;
+            case Direction.UpRight:   return Direction.UpLeft;
+            case Direction.DownLeft:  return Direction.DownRight;
+            case Direction.DownRight: return Direction.DownLeft;
+            default:                  return direction;
+        }
     }
 }

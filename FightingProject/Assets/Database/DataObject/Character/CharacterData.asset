@@ -93,3 +93,4 @@ MonoBehaviour:
     knockback: 3.5
     comboStartTicks: 10
     comboEndTicks: 28
+  commands: []

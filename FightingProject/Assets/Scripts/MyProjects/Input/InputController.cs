@@ -20,6 +20,8 @@ public class InputController : MonoBehaviour
     public bool m_IsLowAttack;
     private bool m_IsForwardAttack;
 
+    private bool m_IsUpAttack;
+    
     private void Awake()
     {
         m_Input = new InputSystem_Actions();
@@ -75,6 +77,7 @@ public class InputController : MonoBehaviour
         m_IsNormalAttack = false;
         m_IsLowAttack = false;
         m_IsForwardAttack = false;
+        m_IsUpAttack = false;
         m_IsJump = false;
 
         //InputState側もリセット

@@ -35,6 +35,10 @@ public class Player : NetworkBehaviour
     //タップとみなすスティックの倒し具合
     private const float TapThreshold = 0.5f;
 
+    //--- コマンド入力 ---
+    //コマンド受付猶予(Tick数)
+    private const int CommandAcceptTicks = 20;
+
     #endregion
 
 
@@ -101,6 +105,10 @@ public class Player : NetworkBehaviour
     private bool m_IsPrevNormalAttackInput;
     private bool m_IsNormalAttackPressed;
 
+    //--- コマンド入力 ---
+    private CommandDetector m_CommandDetector;
+    private CommandData[] m_Commands;        //長いコマンド順に並べたもの(優先度順)
+
     //--- 移動 ---
     private Vector3 m_Move;
     private float m_KnockbackVelocityX;
@@ -124,11 +132,6 @@ public class Player : NetworkBehaviour
     //---ルートモーション---
     private float m_RootMotionX;
 
-    //--- 武器 ---
-    private Transform m_WeaponParent;
-    private Vector3 m_WeaponLocalPos;
-    private Quaternion m_WeaponLocalRot;
-    private Rigidbody m_WeaponBody;
 
     //--- ラウンド ---
     private Vector3 m_StartPosition;         //ラウンド開始時に戻す初期位置
@@ -166,13 +169,13 @@ public class Player : NetworkBehaviour
     public PlayerForwardAttackState ForwardAttackState { get; private set; }
     public PlayerAirAttackState AirAttackState { get; private set; }
     public PlayerCrouchAttackState CrouchAttackState { get; private set; }
+    //public PlayerCommandAttackState CommandAttackState { get; private set; }   //[追加]
     public PlayerHitState HitState { get; private set; }
     public PlayerDodgeState DodgeState { get; private set; }
     public PlayerKOState KOState { get; private set; }
     public PlayerDeathState DeathState { get; private set; }
     public PlayerDownState DownState { get; private set; }
-    public PlayerGuardState GuardState { get; private set; }
-    public PlayerCrouchGuardState CrouchGuardState { get; private set; }
+    //[削除] GuardState / CrouchGuardState(ガード廃止)
 
 
     public PlayerState CurrentState => m_StateMachine.CurrentState;
@@ -250,6 +253,7 @@ public class Player : NetworkBehaviour
         CurrentState == ForwardAttackState ||
         CurrentState == AirAttackState ||
         CurrentState == CrouchAttackState;
+        //CurrentState == CommandAttackState;      //[追加]
 
     //左右移動出来ない状態か(攻撃は地上のときだけロック。空中攻撃では空中制御を残す)
     private bool IsHorizontalMoveLocked =>
@@ -272,7 +276,6 @@ public class Player : NetworkBehaviour
             Debug.LogError($"[Player] CharacterDataが未設定です : {name}", this);
         }
 
-        CacheWeapon();
 
         m_Controller = GetComponent<CharacterController>();
         m_Input = new InputState();
@@ -280,6 +283,7 @@ public class Player : NetworkBehaviour
         m_PlayerAnim = new PlayerAnimator(m_Anim);
 
         CreateStates();
+        InitCommands();
     }
 
     public override void Spawned()
@@ -335,6 +339,7 @@ public class Player : NetworkBehaviour
         ForwardAttackState = new PlayerForwardAttackState(this);
         AirAttackState = new PlayerAirAttackState(this);
         CrouchAttackState = new PlayerCrouchAttackState(this);
+        //CommandAttackState = new PlayerCommandAttackState(this);  
         HitState = new PlayerHitState(this);
         DodgeState = new PlayerDodgeState(this);
         KOState = new PlayerKOState(this);
@@ -343,16 +348,25 @@ public class Player : NetworkBehaviour
     }
 
     /// <summary>
-    /// 武器の初期配置を記憶する(ラウンドリセット用)
+    /// コマンド判定の初期化(長いコマンドを優先して判定できるよう並べ替える)  [追加]
     /// </summary>
-    private void CacheWeapon()
+    private void InitCommands()
     {
-        if (m_WeaponRoot == null) return;
+        m_CommandDetector = new CommandDetector(CommandAcceptTicks);
 
-        m_WeaponParent = m_WeaponRoot.parent;
-        m_WeaponLocalPos = m_WeaponRoot.localPosition;
-        m_WeaponLocalRot = m_WeaponRoot.localRotation;
-        m_WeaponBody = m_WeaponRoot.GetComponent<Rigidbody>();
+        if (m_CharacterData == null || m_CharacterData.commands == null)
+        {
+            m_Commands = System.Array.Empty<CommandData>();
+            return;
+        }
+
+        m_Commands = (CommandData[])m_CharacterData.commands.Clone();
+        System.Array.Sort(m_Commands, (a, b) =>
+        {
+            int la = a != null && a.sequence != null ? a.sequence.Length : 0;
+            int lb = b != null && b.sequence != null ? b.sequence.Length : 0;
+            return lb.CompareTo(la);
+        });
     }
 
     /// <summary>
@@ -418,6 +432,7 @@ public class Player : NetworkBehaviour
         m_DodgeTimer = 0.0f;
         m_IsDodgePressed = false;
         m_RootMotionX = 0.0f;
+        m_CommandDetector.Clear();   //[追加]
 
         //Idleへ
         ChangeState(IdleState);
@@ -478,6 +493,13 @@ public class Player : NetworkBehaviour
 
         m_HorizontalSign = ToSign(data.horizontal);
         m_VerticalSign = ToSign(data.vertical);
+
+        //[追加] コマンド用の方向履歴(閾値を使って弱い傾きを除外する。1Tickに1回だけ呼ぶ)
+        m_CommandDetector.Push(
+            Runner.Tick.Raw,
+            ConvertDirection(
+                ToSign(data.horizontal, TapThreshold),
+                ToSign(data.vertical, TapThreshold)));
 
         m_Input.SetInput(
             ConvertDirection(m_HorizontalSign, m_VerticalSign),
@@ -548,6 +570,34 @@ public class Player : NetworkBehaviour
         }
 
         m_PrevTapSign = sign;
+    }
+
+    #endregion
+
+
+    #region コマンド入力(Stateから呼ぶ)  [追加]
+
+    /// <summary>
+    /// 指定ボタンで成立しているコマンドがあれば取得する。
+    /// 成立すると方向履歴を消費するので、攻撃に遷移できる状態の時だけ呼ぶこと。
+    /// </summary>
+    public bool TryGetCommandAttack(AttackButton button, out CommandData result)
+    {
+        result = null;
+
+        foreach (CommandData cmd in m_Commands)
+        {
+            if (cmd == null || cmd.sequence == null || cmd.sequence.Length == 0) continue;
+            if (cmd.button != button) continue;
+
+            if (m_CommandDetector.Detect(cmd.sequence, Runner.Tick.Raw, IsFacingRight))
+            {
+                result = cmd;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     #endregion
@@ -680,7 +730,7 @@ public class Player : NetworkBehaviour
         m_JumpBufferTimer = 0.0f;
     }
 
-  
+
 
     public void AddRootMotion(float deltaX)
     {
@@ -726,6 +776,9 @@ public class Player : NetworkBehaviour
 
         HP = Mathf.Max(0, HP - damage);
         ApplyKnockback(attackerX, knockback);
+
+        //被弾前の入力でコマンドが暴発しないよう履歴を消す  [追加]
+        m_CommandDetector.Clear();
 
         //HPが0になったらKO
         if (IsKO)

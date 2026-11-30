@@ -1,4 +1,4 @@
-using UnityEngine;
+
 
 /// <summary>
 /// 方向入力
@@ -29,6 +29,8 @@ public enum AttackButton
     NormalAttack, //通常攻撃(Bボタン入力)
     LowAttack, //下攻撃(Aボタン)
     ForwardAttack, //前攻撃(Xボタン入力)
+
+    UpAttack,  //上攻撃(Yボタン入力)
 }
 
 /// <summary>
@@ -69,6 +71,8 @@ public class InputState
     /// </summary>
     public bool IsForwardAttack { get; private set; }
 
+    public bool IsUpAttack { get; private set; }
+
     /// <summary>
     /// 入力状態を更新する
     /// </summary>
@@ -95,6 +99,7 @@ public class InputState
         IsNormalAttack = false;
         IsLowAttack = false;
         IsForwardAttack = false;
+        IsUpAttack = false;
     }
 
     /// <summary>
