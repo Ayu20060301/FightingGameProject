@@ -44,7 +44,7 @@ public class PlayerJumpState : PlayerState
         else
         {
             m_InAnimation = AnimationState.Jump_In;
-            m_OutAnimation = AnimationState.Jump_Out;
+            m_OutAnimation = AnimationState.Grounded;
         }
 
         //ジャンプ入力を消費し、踏み切り時の横方向を固定

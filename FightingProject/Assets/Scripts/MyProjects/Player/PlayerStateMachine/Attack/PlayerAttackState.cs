@@ -10,6 +10,9 @@ public abstract class PlayerAttackState : PlayerState
         m_Animation = animation;
     }
 
+    //アニメーションを実行時に決めるStateから使う(コマンド技など)
+    protected PlayerAttackState(Player player) : base(player) { }
+
     protected abstract bool IsFinished();
     protected abstract AttackData Data { get; }
 

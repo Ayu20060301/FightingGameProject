@@ -23,6 +23,7 @@ public class NetworkManager : MonoBehaviour, INetworkRunnerCallbacks
         public NetworkBool isLowAttack;
         public NetworkBool isForwardAttack;
 
+        public NetworkBool isUpAttack;
     }
 
     [Header("入力")]
@@ -269,8 +270,7 @@ public class NetworkManager : MonoBehaviour, INetworkRunnerCallbacks
         data.isJump = state.IsJump;
         data.isNormalAttack = state.IsNormalAttack;
         data.isLowAttack = state.IsLowAttack;
-
-      
+        data.isUpAttack = state.IsUpAttack;
         data.isForwardAttack = state.IsForwardAttack;
 
         //Fusionへ入力を渡す

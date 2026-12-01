@@ -9,6 +9,8 @@ public enum AnimationState
     Walk,       //歩行
     BackWalk,   //バック移動
 
+    Grounded, //着地
+
     //===しゃがみ===
 
     Crouch_In,     //しゃがみに入る状態
@@ -22,7 +24,6 @@ public enum AnimationState
     //===ジャンプ===
 
     Jump_In,       
-    Jump_Out,       
 
     JumpForward_In,
     JumpForward_Out,
@@ -58,6 +59,11 @@ public enum AnimationState
     //============
 
     CrouchAttack, //しゃがみ攻撃
+
+
+    //===コマンド攻撃===
+    AntiAir, //対空
+
 
     //ダメージを受けた際の各アニメーション
     Hit,            //立ち喰らい
@@ -103,7 +109,7 @@ public class PlayerAnimator
         { AnimationState.Crouch_Idle,    "Crouch_Idle"},
         { AnimationState.Crouch_Out,     "Crouch_Out"},
         { AnimationState.Jump_In,        "Jump_In"},
-        { AnimationState.Jump_Out,       "Jump_Out"},
+        { AnimationState.Grounded,       "Grounded"},
         { AnimationState.JumpForward_In, "JumpForward_In"},
         { AnimationState.JumpForward_Out,"JumpForward_Out"},
         { AnimationState.JumpBack_In,    "JumpBack_In"},
@@ -126,6 +132,7 @@ public class PlayerAnimator
         { AnimationState.Death,          "Death"},
         { AnimationState.Down_In,        "Down_In"},
         { AnimationState.Down_Loop,      "Down_Loop"},
+        { AnimationState.AntiAir,        "AntiAir"},
     };
 
     private readonly Animator m_Anim;

@@ -163,6 +163,15 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""UpAttack"",
+                    ""type"": ""Button"",
+                    ""id"": ""d80872c2-5fb2-4bd3-bbf6-61e11c5dcbe3"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
                 }
             ],
             ""bindings"": [
@@ -438,6 +447,17 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""groups"": "";Gamepad"",
                     ""action"": ""AirAttack"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""e5592f1f-6ed4-4bef-8ec9-913a5a574705"",
+                    ""path"": ""<Gamepad>/buttonNorth"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Gamepad"",
+                    ""action"": ""UpAttack"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -1033,6 +1053,7 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
         m_Player_LowAttack = m_Player.FindAction("LowAttack", throwIfNotFound: true);
         m_Player_ForwardAttack = m_Player.FindAction("ForwardAttack", throwIfNotFound: true);
         m_Player_AirAttack = m_Player.FindAction("AirAttack", throwIfNotFound: true);
+        m_Player_UpAttack = m_Player.FindAction("UpAttack", throwIfNotFound: true);
         // UI
         m_UI = asset.FindActionMap("UI", throwIfNotFound: true);
         m_UI_Navigate = m_UI.FindAction("Navigate", throwIfNotFound: true);
@@ -1134,6 +1155,7 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_LowAttack;
     private readonly InputAction m_Player_ForwardAttack;
     private readonly InputAction m_Player_AirAttack;
+    private readonly InputAction m_Player_UpAttack;
     /// <summary>
     /// Provides access to input actions defined in input action map "Player".
     /// </summary>
@@ -1177,6 +1199,10 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "Player/AirAttack".
         /// </summary>
         public InputAction @AirAttack => m_Wrapper.m_Player_AirAttack;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/UpAttack".
+        /// </summary>
+        public InputAction @UpAttack => m_Wrapper.m_Player_UpAttack;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -1227,6 +1253,9 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
             @AirAttack.started += instance.OnAirAttack;
             @AirAttack.performed += instance.OnAirAttack;
             @AirAttack.canceled += instance.OnAirAttack;
+            @UpAttack.started += instance.OnUpAttack;
+            @UpAttack.performed += instance.OnUpAttack;
+            @UpAttack.canceled += instance.OnUpAttack;
         }
 
         /// <summary>
@@ -1262,6 +1291,9 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
             @AirAttack.started -= instance.OnAirAttack;
             @AirAttack.performed -= instance.OnAirAttack;
             @AirAttack.canceled -= instance.OnAirAttack;
+            @UpAttack.started -= instance.OnUpAttack;
+            @UpAttack.performed -= instance.OnUpAttack;
+            @UpAttack.canceled -= instance.OnUpAttack;
         }
 
         /// <summary>
@@ -1618,6 +1650,13 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnAirAttack(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "UpAttack" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnUpAttack(InputAction.CallbackContext context);
     }
     /// <summary>
     /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "UI" which allows adding and removing callbacks.

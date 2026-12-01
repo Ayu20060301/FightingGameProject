@@ -10,11 +10,11 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6946fca8bf6c57e48968ed16018d9158, type: 3}
-  m_Name: Command
+  m_Name: AirMoveCommand
   m_EditorClassIdentifier: Assembly-CSharp::CommandData
-  sequence: 000000000000000000000000
-  button: 0
-  animation: 0
+  sequence: 060000000200000003000000
+  button: 3
+  animation: 22
   attack:
     label: 
     damage: 5
@@ -22,5 +22,7 @@ MonoBehaviour:
     startupTicks: 6
     activeTicks: 4
     knockback: 3
+    isHitDrop: 0
+    launchSpeed: 0
     comboStartTicks: 10
     comboEndTicks: 40

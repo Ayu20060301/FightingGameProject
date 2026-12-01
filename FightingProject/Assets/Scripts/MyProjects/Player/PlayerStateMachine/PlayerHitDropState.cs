@@ -1,7 +1,5 @@
 
 //ヒットドロップ
-using UnityEngine.Rendering;
-
 public class PlayerHitDropState : PlayerState
 {
 
@@ -20,6 +18,8 @@ public class PlayerHitDropState : PlayerState
 
     private float m_WaitTimer;
 
+    private bool m_IsHasLeftGround; //一度でも地面から離れたか
+
     public PlayerHitDropState(Player player) : base(player)
     {
 
@@ -29,6 +29,7 @@ public class PlayerHitDropState : PlayerState
     {
         m_Phase = Phase.Drop;
         m_WaitTimer = 0.0f;
+        m_IsHasLeftGround = !m_Player.IsGrounded;
         m_Player.RPC_PlayAnimation(AnimationState.HitDrop_In);
     }
 
@@ -38,7 +39,11 @@ public class PlayerHitDropState : PlayerState
         {
             case Phase.Drop:
                 //接地したら着地モーションへ
-                if(m_Player.IsGrounded)
+                if(!m_Player.IsGrounded)
+                {
+                    m_IsHasLeftGround = true;
+                }
+                else if(m_IsHasLeftGround)
                 {
                     m_Phase = Phase.Place;
                     m_Player.RPC_PlayAnimation(AnimationState.HitDrop_Place);

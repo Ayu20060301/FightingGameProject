@@ -72,17 +72,6 @@ public class Player : NetworkBehaviour
     [SerializeField]
     private float m_JumpBufferTime = 0.1f;
 
-
-    [Header("武器ドロップ")]
-    [SerializeField]
-    private Transform m_WeaponRoot;
-    [SerializeField]
-    private Collider m_WeaponPhysicsCollider;
-    [SerializeField]
-    private float m_DropForce = 2.0f;
-    [SerializeField]
-    private float m_DropTorque = 6.0f;
-
     #endregion
 
 
@@ -169,15 +158,13 @@ public class Player : NetworkBehaviour
     public PlayerForwardAttackState ForwardAttackState { get; private set; }
     public PlayerAirAttackState AirAttackState { get; private set; }
     public PlayerCrouchAttackState CrouchAttackState { get; private set; }
-    //public PlayerCommandAttackState CommandAttackState { get; private set; }   //[追加]
+    public PlayerCommandAttackState CommandAttackState { get; private set; }   //[追加]
     public PlayerHitState HitState { get; private set; }
+    public PlayerHitDropState HitDropState { get; private set; }
     public PlayerDodgeState DodgeState { get; private set; }
     public PlayerKOState KOState { get; private set; }
     public PlayerDeathState DeathState { get; private set; }
     public PlayerDownState DownState { get; private set; }
-    //[削除] GuardState / CrouchGuardState(ガード廃止)
-
-
     public PlayerState CurrentState => m_StateMachine.CurrentState;
 
     /// <summary>
@@ -252,13 +239,14 @@ public class Player : NetworkBehaviour
         CurrentState == LowAttackState ||
         CurrentState == ForwardAttackState ||
         CurrentState == AirAttackState ||
-        CurrentState == CrouchAttackState;
-        //CurrentState == CommandAttackState;      //[追加]
+        CurrentState == CrouchAttackState || 
+        CurrentState == CommandAttackState;      //[追加]
 
     //左右移動出来ない状態か(攻撃は地上のときだけロック。空中攻撃では空中制御を残す)
     private bool IsHorizontalMoveLocked =>
         CurrentState == CrouchIdleState ||
         CurrentState == HitState ||
+        CurrentState == HitDropState ||
         CurrentState == DodgeState ||
         CurrentState == KOState ||
         CurrentState == JumpState ||
@@ -339,8 +327,8 @@ public class Player : NetworkBehaviour
         ForwardAttackState = new PlayerForwardAttackState(this);
         AirAttackState = new PlayerAirAttackState(this);
         CrouchAttackState = new PlayerCrouchAttackState(this);
-        //CommandAttackState = new PlayerCommandAttackState(this);  
         HitState = new PlayerHitState(this);
+        HitDropState = new PlayerHitDropState(this);
         DodgeState = new PlayerDodgeState(this);
         KOState = new PlayerKOState(this);
         DeathState = new PlayerDeathState(this);
@@ -770,16 +758,15 @@ public class Player : NetworkBehaviour
     /// <param name="hitStunTicks">喰らい硬直(Tick数)</param>
     /// <param name="attackerX">攻撃者のX座標(ノックバック方向の算出用)</param>
     /// <param name="knockback">ノックバックの強さ</param>
-    public void TakeDamage(int damage, int hitStunTicks, float attackerX, float knockback)
+    public void TakeDamage(AttackData data,float attackerY)
     {
         if (!CanTakeHit) return;
 
-        HP = Mathf.Max(0, HP - damage);
-        ApplyKnockback(attackerX, knockback);
-
-        //被弾前の入力でコマンドが暴発しないよう履歴を消す  [追加]
+        HP = Mathf.Max(0, HP - data.damage);
+        ApplyKnockback(attackerY, data.knockback);
         m_CommandDetector.Clear();
 
+     
         //HPが0になったらKO
         if (IsKO)
         {
@@ -787,7 +774,13 @@ public class Player : NetworkBehaviour
             return;
         }
 
-        EnterHitState(hitStunTicks);
+        if(data.isHitDrop)
+        {
+            EnterHitDropState(data.launchSpeed);
+            return;
+        }
+
+        EnterHitState(data.hitStunTicks);
     }
 
     /// <summary>
@@ -804,6 +797,20 @@ public class Player : NetworkBehaviour
         else
         {
             ChangeState(HitState);
+        }
+    }
+
+    private void EnterHitDropState(float launchSpeed)
+    {
+        //打ち上げ
+        if(launchSpeed > 0.0f)
+        {
+            m_Move.y = launchSpeed;
+        }
+
+        if(CurrentState != HitDropState)
+        {
+            ChangeState(HitDropState);
         }
     }
 
@@ -843,12 +850,7 @@ public class Player : NetworkBehaviour
         {
             if (!TryGetTarget(i, out Player target)) continue;
 
-            target.TakeDamage(
-                data.damage,
-                data.hitStunTicks,
-                this.transform.position.x,
-                data.knockback
-            );
+            target.TakeDamage(data, this.transform.position.x);
 
             return true;
         }
