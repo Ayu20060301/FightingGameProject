@@ -10,8 +10,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6946fca8bf6c57e48968ed16018d9158, type: 3}
-  m_Name: AirMoveCommand
+  m_Name: AntiAirCommand
   m_EditorClassIdentifier: Assembly-CSharp::CommandData
+  id: 3
   sequence: 060000000200000003000000
   button: 3
   animation: 22

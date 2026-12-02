@@ -36,6 +36,8 @@ public class PlayerWalkState : PlayerState
             return;
         }
 
+        if (IsTryCommandAttack()) return;
+
         //上にあるほど優先度が高い
         if (IsTryChangeState(!input.Direction.IsHorizontal(), m_Player.IdleState) ||  //左右入力がなくなったらIdle
             IsTryChangeState(input.IsNormalAttack,m_Player.NormalAttackState) ||

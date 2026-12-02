@@ -1,6 +1,6 @@
+using System.Collections.Generic;
 using Fusion;
 using UnityEngine;
-
 
 public class Player : NetworkBehaviour
 {
@@ -64,14 +64,6 @@ public class Player : NetworkBehaviour
     [SerializeField]
     private HitBox m_SwordHitBox;
 
-    [Header("ジャンプ")]
-    [SerializeField]
-    private float m_JumpHeight = 2.0f;
-    [SerializeField]
-    private float m_JumpMoveSpeed = 4.0f;    //斜めジャンプの横移動速度
-    [SerializeField]
-    private float m_JumpBufferTime = 0.1f;
-
     #endregion
 
 
@@ -97,10 +89,12 @@ public class Player : NetworkBehaviour
     //--- コマンド入力 ---
     private CommandDetector m_CommandDetector;
     private CommandData[] m_Commands;        //長いコマンド順に並べたもの(優先度順)
+    private Dictionary<CommandId, PlayerCommandAttackState> m_CommandStates;
 
     //--- 移動 ---
     private Vector3 m_Move;
     private float m_KnockbackVelocityX;
+    private float m_RootMotionX;
 
     //--- ジャンプ ---
     private float m_JumpBufferTimer;
@@ -112,15 +106,9 @@ public class Player : NetworkBehaviour
     private float m_DoubleTapTimer;          //離してからの猶予時間
     private bool m_IsDodgePressed;
     private int m_DodgeSign;                 //回避した入力方向(-1,1)
-    private float m_DodgeTimer;              //回避の移動が続く残り時間
 
     //--- 判定 ---
     private readonly Collider[] m_HitBuffer = new Collider[16];
-
-
-    //---ルートモーション---
-    private float m_RootMotionX;
-
 
     //--- ラウンド ---
     private Vector3 m_StartPosition;         //ラウンド開始時に戻す初期位置
@@ -146,7 +134,7 @@ public class Player : NetworkBehaviour
 
     #region ステートマシン
 
-    public PlayerStateMachine m_StateMachine;
+    private PlayerStateMachine m_StateMachine;
 
     public PlayerStanceState StanceIdleState { get; private set; }
     public PlayerIdleState IdleState { get; private set; }
@@ -158,13 +146,14 @@ public class Player : NetworkBehaviour
     public PlayerForwardAttackState ForwardAttackState { get; private set; }
     public PlayerAirAttackState AirAttackState { get; private set; }
     public PlayerCrouchAttackState CrouchAttackState { get; private set; }
-    public PlayerCommandAttackState CommandAttackState { get; private set; }   //[追加]
+    public PlayerAntiAirState AntiAirState { get; private set; }
     public PlayerHitState HitState { get; private set; }
     public PlayerHitDropState HitDropState { get; private set; }
     public PlayerDodgeState DodgeState { get; private set; }
     public PlayerKOState KOState { get; private set; }
     public PlayerDeathState DeathState { get; private set; }
     public PlayerDownState DownState { get; private set; }
+
     public PlayerState CurrentState => m_StateMachine.CurrentState;
 
     /// <summary>
@@ -173,6 +162,24 @@ public class Player : NetworkBehaviour
     public void ChangeState(PlayerState state)
     {
         m_StateMachine.ChangeState(state);
+    }
+
+    /// <summary>
+    /// コマンドに対応するStateへ遷移する
+    /// </summary>
+    public void ChangeToCommandAttack(CommandData command)
+    {
+        if (command == null) return;
+
+        if (!m_CommandStates.TryGetValue(command.id, out PlayerCommandAttackState state))
+        {
+            Debug.LogWarning($"[Player] CommandId {command.id} に対応するStateがありません", this);
+            return;
+        }
+
+        //Enterでコマンドを使うので、必ずSetup → ChangeStateの順にする
+        state.Setup(command);
+        ChangeState(state);
     }
 
     #endregion
@@ -199,6 +206,8 @@ public class Player : NetworkBehaviour
     //KOしているか(HPはサーバーから同期されるので全クライアントで判定できる)
     public bool IsKO => HP <= 0;
 
+    public float StartX => m_StartPosition.x;
+
     //--- 向き(右 = +1、左 = -1) ---
     public float FacingDir => this.transform.forward.x >= 0.0f ? 1.0f : -1.0f;
     public bool IsFacingRight => FacingDir > 0.0f;
@@ -213,8 +222,7 @@ public class Player : NetworkBehaviour
     public bool IsJumpPressed => m_IsJumpPressed;
     public bool IsNormalAttackPressed => m_IsNormalAttackPressed;
 
-    //--- ジャンプ ---
-    //1段ジャンプのみなので、接地していればジャンプ可能
+    //--- ジャンプ(1段ジャンプのみなので、接地していればジャンプ可能) ---
     public bool IsCanJump => m_Controller.isGrounded;
 
     //ジャンプ入力が記憶されているか
@@ -225,8 +233,6 @@ public class Player : NetworkBehaviour
 
     //ダブルタップした方向が向いている方向と同じか
     public bool IsDodgeForward => m_DodgeSign * FacingDir > 0.0f;
-
-    public float StartX => m_StartPosition.x;
 
     #endregion
 
@@ -239,14 +245,15 @@ public class Player : NetworkBehaviour
         CurrentState == LowAttackState ||
         CurrentState == ForwardAttackState ||
         CurrentState == AirAttackState ||
-        CurrentState == CrouchAttackState || 
-        CurrentState == CommandAttackState;      //[追加]
+        CurrentState == CrouchAttackState ||
+        CurrentState is PlayerCommandAttackState;
 
     //左右移動出来ない状態か(攻撃は地上のときだけロック。空中攻撃では空中制御を残す)
     private bool IsHorizontalMoveLocked =>
         CurrentState == CrouchIdleState ||
         CurrentState == HitState ||
         CurrentState == HitDropState ||
+        CurrentState == AntiAirState ||
         CurrentState == DodgeState ||
         CurrentState == KOState ||
         CurrentState == JumpState ||
@@ -263,7 +270,6 @@ public class Player : NetworkBehaviour
         {
             Debug.LogError($"[Player] CharacterDataが未設定です : {name}", this);
         }
-
 
         m_Controller = GetComponent<CharacterController>();
         m_Input = new InputState();
@@ -327,16 +333,23 @@ public class Player : NetworkBehaviour
         ForwardAttackState = new PlayerForwardAttackState(this);
         AirAttackState = new PlayerAirAttackState(this);
         CrouchAttackState = new PlayerCrouchAttackState(this);
+        AntiAirState = new PlayerAntiAirState(this);
         HitState = new PlayerHitState(this);
         HitDropState = new PlayerHitDropState(this);
         DodgeState = new PlayerDodgeState(this);
         KOState = new PlayerKOState(this);
         DeathState = new PlayerDeathState(this);
         DownState = new PlayerDownState(this);
+
+        //コマンド技のState(技を増やすときはここに1行足す)
+        m_CommandStates = new Dictionary<CommandId, PlayerCommandAttackState>
+        {
+            { CommandId.AntiAir, AntiAirState },
+        };
     }
 
     /// <summary>
-    /// コマンド判定の初期化(長いコマンドを優先して判定できるよう並べ替える)  [追加]
+    /// コマンド判定の初期化(長いコマンドを優先して判定できるよう並べ替える)
     /// </summary>
     private void InitCommands()
     {
@@ -410,6 +423,7 @@ public class Player : NetworkBehaviour
         //速度・ノックバック・入力履歴をクリア
         m_Move = Vector3.zero;
         m_KnockbackVelocityX = 0.0f;
+        m_RootMotionX = 0.0f;
         m_JumpBufferTimer = 0.0f;
         m_JumpMoveSign = 0;
         m_IsPrevJumpInput = false;
@@ -417,10 +431,8 @@ public class Player : NetworkBehaviour
         m_PrevTapSign = 0;
         m_LastReleasedSign = 0;
         m_DoubleTapTimer = 0.0f;
-        m_DodgeTimer = 0.0f;
         m_IsDodgePressed = false;
-        m_RootMotionX = 0.0f;
-        m_CommandDetector.Clear();   //[追加]
+        m_CommandDetector.Clear();
 
         //Idleへ
         ChangeState(IdleState);
@@ -471,7 +483,8 @@ public class Player : NetworkBehaviour
 
         //ジャンプ先行入力
         m_JumpBufferTimer = m_IsJumpPressed
-            ? m_CharacterData.jumpBufferTime : Mathf.Max(0.0f, m_JumpBufferTimer - Runner.DeltaTime);
+            ? m_CharacterData.jumpBufferTime
+            : Mathf.Max(0.0f, m_JumpBufferTimer - Runner.DeltaTime);
 
         //通常攻撃入力の立ち上がりを検出
         m_IsNormalAttackPressed = data.isNormalAttack && !m_IsPrevNormalAttackInput;
@@ -482,7 +495,7 @@ public class Player : NetworkBehaviour
         m_HorizontalSign = ToSign(data.horizontal);
         m_VerticalSign = ToSign(data.vertical);
 
-        //[追加] コマンド用の方向履歴(閾値を使って弱い傾きを除外する。1Tickに1回だけ呼ぶ)
+        //コマンド用の方向履歴(閾値で弱い傾きを除外する。1Tickに1回だけ呼ぶ)
         m_CommandDetector.Push(
             Runner.Tick.Raw,
             ConvertDirection(
@@ -563,7 +576,7 @@ public class Player : NetworkBehaviour
     #endregion
 
 
-    #region コマンド入力(Stateから呼ぶ)  [追加]
+    #region コマンド入力(Stateから呼ぶ)
 
     /// <summary>
     /// 指定ボタンで成立しているコマンドがあれば取得する。
@@ -599,10 +612,9 @@ public class Player : NetworkBehaviour
     private void UpdateMovement(NetworkManager.PlayerInputData data)
     {
         float dt = Runner.DeltaTime;
-        bool isGrounded = m_Controller.isGrounded;
 
         //接地中は落下速度をリセット
-        if (isGrounded && m_Move.y < 0.0f)
+        if (m_Controller.isGrounded && m_Move.y < 0.0f)
         {
             m_Move.y = GroundedStickVelocity;
             m_JumpMoveSign = 0;
@@ -700,7 +712,7 @@ public class Player : NetworkBehaviour
     #endregion
 
 
-    #region ジャンプ・回避(Stateから呼ぶ)
+    #region ジャンプ・上昇・ルートモーション(Stateから呼ぶ)
 
     /// <summary>
     /// ジャンプ入力を消費する
@@ -712,13 +724,19 @@ public class Player : NetworkBehaviour
 
     public void StartJump()
     {
-        float g = Mathf.Abs(m_CharacterData.gravity);
-        m_Move.y = Mathf.Sqrt(2.0f * g * m_CharacterData.jumpHeight);
+        Launch(m_CharacterData.jumpHeight);
         m_JumpMoveSign = m_HorizontalSign;
         m_JumpBufferTimer = 0.0f;
     }
 
-
+    /// <summary>
+    /// 指定の高さまで上昇する初速を与える
+    /// </summary>
+    public void Launch(float height)
+    {
+        float g = Mathf.Abs(m_CharacterData.gravity);
+        m_Move.y = Mathf.Sqrt(2.0f * g * height);
+    }
 
     public void AddRootMotion(float deltaX)
     {
@@ -727,7 +745,6 @@ public class Player : NetworkBehaviour
 
         //攻撃中だけ反映する(歩き・待機のクリップ由来の微小な移動を無視)
         if (!IsAttackState && CurrentState != DodgeState) return;
-
 
         //相手に食い込む方向の移動は、重なりぎりぎりで止める
         if (m_Opponent != null)
@@ -754,19 +771,18 @@ public class Player : NetworkBehaviour
     /// <summary>
     /// ダメージを受ける(StateAuthority側のみ実行)
     /// </summary>
-    /// <param name="damage">ダメージ量</param>
-    /// <param name="hitStunTicks">喰らい硬直(Tick数)</param>
+    /// <param name="data">攻撃データ</param>
     /// <param name="attackerX">攻撃者のX座標(ノックバック方向の算出用)</param>
-    /// <param name="knockback">ノックバックの強さ</param>
-    public void TakeDamage(AttackData data,float attackerY)
+    public void TakeDamage(AttackData data, float attackerX)
     {
         if (!CanTakeHit) return;
 
         HP = Mathf.Max(0, HP - data.damage);
-        ApplyKnockback(attackerY, data.knockback);
+        ApplyKnockback(attackerX, data.knockback);
+
+        //被弾前の入力でコマンドが暴発しないよう履歴を消す
         m_CommandDetector.Clear();
 
-     
         //HPが0になったらKO
         if (IsKO)
         {
@@ -774,7 +790,7 @@ public class Player : NetworkBehaviour
             return;
         }
 
-        if(data.isHitDrop)
+        if (data.isHitDrop)
         {
             EnterHitDropState(data.launchSpeed);
             return;
@@ -800,15 +816,18 @@ public class Player : NetworkBehaviour
         }
     }
 
+    /// <summary>
+    /// ヒットドロップ状態へ遷移する(打ち上げ付き)
+    /// </summary>
     private void EnterHitDropState(float launchSpeed)
     {
-        //打ち上げ
-        if(launchSpeed > 0.0f)
+        if (launchSpeed > 0.0f)
         {
             m_Move.y = launchSpeed;
         }
 
-        if(CurrentState != HitDropState)
+        //すでにヒットドロップ中なら、Stateはやり直さない
+        if (CurrentState != HitDropState)
         {
             ChangeState(HitDropState);
         }
@@ -851,7 +870,6 @@ public class Player : NetworkBehaviour
             if (!TryGetTarget(i, out Player target)) continue;
 
             target.TakeDamage(data, this.transform.position.x);
-
             return true;
         }
 
@@ -905,5 +923,4 @@ public class Player : NetworkBehaviour
     public bool IsCrouchAttackFinished() => IsAnimationFinished(AnimationState.CrouchAttack);
 
     #endregion
-
 }

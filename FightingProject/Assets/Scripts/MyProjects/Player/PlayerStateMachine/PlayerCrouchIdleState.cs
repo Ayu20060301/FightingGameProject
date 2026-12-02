@@ -1,3 +1,5 @@
+
+//しゃがみ
 public class PlayerCrouchIdleState : PlayerState
 {
     private enum Phase
@@ -61,7 +63,7 @@ public class PlayerCrouchIdleState : PlayerState
 
             case Phase.Idle:
                 //押しっぱなしで連続攻撃にならないよう、押した瞬間だけ判定
-                if (m_Player.IsNormalAttackPressed)
+                if (m_Player.IsNormalAttackPressed || m_Player.Input.IsLowAttack)
                 {
                     m_Player.ChangeState(m_Player.CrouchAttackState);
                     return;

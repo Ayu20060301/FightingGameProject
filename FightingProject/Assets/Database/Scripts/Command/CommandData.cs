@@ -5,7 +5,7 @@ public enum CommandId
     None,
     Rush,  //突進
     Intercept, //迎撃
-    AntiAir, //滞空
+    AntiAir, //対空
 }
 
 

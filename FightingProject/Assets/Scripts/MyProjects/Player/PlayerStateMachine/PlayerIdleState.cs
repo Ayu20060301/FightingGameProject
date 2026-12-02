@@ -34,6 +34,9 @@ public class PlayerIdleState : PlayerState
             return;
         }
 
+
+        if (IsTryCommandAttack()) return;
+
         //上にあるほど優先度が高い
         if (IsTryChangeState(input.Direction.IsHorizontal(), m_Player.WalkState) ||    //左右移動
             IsTryChangeState(input.Direction.IsDown(), m_Player.CrouchIdleState) ||  //しゃがみ
