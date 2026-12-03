@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Fusion;
 using UnityEngine;
 
@@ -86,11 +85,7 @@ public class Player : NetworkBehaviour
     private bool m_IsPrevNormalAttackInput;
     private bool m_IsNormalAttackPressed;
 
-    //--- コマンド入力 ---
-    private CommandDetector m_CommandDetector;
-    private CommandData[] m_Commands;        //長いコマンド順に並べたもの(優先度順)
-    private Dictionary<CommandId, PlayerCommandAttackState> m_CommandStates;
-
+ 
     //--- 移動 ---
     private Vector3 m_Move;
     private float m_KnockbackVelocityX;
@@ -163,25 +158,6 @@ public class Player : NetworkBehaviour
     {
         m_StateMachine.ChangeState(state);
     }
-
-    /// <summary>
-    /// コマンドに対応するStateへ遷移する
-    /// </summary>
-    public void ChangeToCommandAttack(CommandData command)
-    {
-        if (command == null) return;
-
-        if (!m_CommandStates.TryGetValue(command.id, out PlayerCommandAttackState state))
-        {
-            Debug.LogWarning($"[Player] CommandId {command.id} に対応するStateがありません", this);
-            return;
-        }
-
-        //Enterでコマンドを使うので、必ずSetup → ChangeStateの順にする
-        state.Setup(command);
-        ChangeState(state);
-    }
-
     #endregion
 
 
@@ -198,6 +174,7 @@ public class Player : NetworkBehaviour
     public AttackData ForwardAttackData => m_CharacterData.GetAttack(AttackSlot.ForwardAttack);
     public AttackData AirAttackData => m_CharacterData.GetAttack(AttackSlot.AirAttack);
     public AttackData CrouchAttackData => m_CharacterData.GetAttack(AttackSlot.CrouchAttack);
+    public AttackData AntiAirAttackData => m_CharacterData.GetAttack(AttackSlot.AntiAirAttack);
 
     //--- 状態参照 ---
     public InputState Input => m_Input;
@@ -246,7 +223,8 @@ public class Player : NetworkBehaviour
         CurrentState == ForwardAttackState ||
         CurrentState == AirAttackState ||
         CurrentState == CrouchAttackState ||
-        CurrentState is PlayerCommandAttackState;
+        CurrentState == AntiAirState;
+        
 
     //左右移動出来ない状態か(攻撃は地上のときだけロック。空中攻撃では空中制御を残す)
     private bool IsHorizontalMoveLocked =>
@@ -277,7 +255,6 @@ public class Player : NetworkBehaviour
         m_PlayerAnim = new PlayerAnimator(m_Anim);
 
         CreateStates();
-        InitCommands();
     }
 
     public override void Spawned()
@@ -340,36 +317,7 @@ public class Player : NetworkBehaviour
         KOState = new PlayerKOState(this);
         DeathState = new PlayerDeathState(this);
         DownState = new PlayerDownState(this);
-
-        //コマンド技のState(技を増やすときはここに1行足す)
-        m_CommandStates = new Dictionary<CommandId, PlayerCommandAttackState>
-        {
-            { CommandId.AntiAir, AntiAirState },
-        };
     }
-
-    /// <summary>
-    /// コマンド判定の初期化(長いコマンドを優先して判定できるよう並べ替える)
-    /// </summary>
-    private void InitCommands()
-    {
-        m_CommandDetector = new CommandDetector(CommandAcceptTicks);
-
-        if (m_CharacterData == null || m_CharacterData.commands == null)
-        {
-            m_Commands = System.Array.Empty<CommandData>();
-            return;
-        }
-
-        m_Commands = (CommandData[])m_CharacterData.commands.Clone();
-        System.Array.Sort(m_Commands, (a, b) =>
-        {
-            int la = a != null && a.sequence != null ? a.sequence.Length : 0;
-            int lb = b != null && b.sequence != null ? b.sequence.Length : 0;
-            return lb.CompareTo(la);
-        });
-    }
-
     /// <summary>
     /// FightCameraの追従対象へ登録・解除する
     /// </summary>
@@ -432,7 +380,6 @@ public class Player : NetworkBehaviour
         m_LastReleasedSign = 0;
         m_DoubleTapTimer = 0.0f;
         m_IsDodgePressed = false;
-        m_CommandDetector.Clear();
 
         //Idleへ
         ChangeState(IdleState);
@@ -495,18 +442,12 @@ public class Player : NetworkBehaviour
         m_HorizontalSign = ToSign(data.horizontal);
         m_VerticalSign = ToSign(data.vertical);
 
-        //コマンド用の方向履歴(閾値で弱い傾きを除外する。1Tickに1回だけ呼ぶ)
-        m_CommandDetector.Push(
-            Runner.Tick.Raw,
-            ConvertDirection(
-                ToSign(data.horizontal, TapThreshold),
-                ToSign(data.vertical, TapThreshold)));
-
         m_Input.SetInput(
             ConvertDirection(m_HorizontalSign, m_VerticalSign),
             data.isNormalAttack,
             data.isLowAttack,
             data.isForwardAttack,
+            data.isUpAttack,
             data.isJump
         );
     }
@@ -576,34 +517,7 @@ public class Player : NetworkBehaviour
     #endregion
 
 
-    #region コマンド入力(Stateから呼ぶ)
-
-    /// <summary>
-    /// 指定ボタンで成立しているコマンドがあれば取得する。
-    /// 成立すると方向履歴を消費するので、攻撃に遷移できる状態の時だけ呼ぶこと。
-    /// </summary>
-    public bool TryGetCommandAttack(AttackButton button, out CommandData result)
-    {
-        result = null;
-
-        foreach (CommandData cmd in m_Commands)
-        {
-            if (cmd == null || cmd.sequence == null || cmd.sequence.Length == 0) continue;
-            if (cmd.button != button) continue;
-
-            if (m_CommandDetector.Detect(cmd.sequence, Runner.Tick.Raw, IsFacingRight))
-            {
-                result = cmd;
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    #endregion
-
-
+   
     #region 移動・向き
 
     /// <summary>
@@ -766,7 +680,7 @@ public class Player : NetworkBehaviour
     /// <summary>
     /// 攻撃を受けられる状態か(StateAuthority側かつKOしていない)
     /// </summary>
-    private bool CanTakeHit => Object.HasStateAuthority && !IsKO;
+    private bool CanTakeHit => Object.HasStateAuthority && !IsKO && CurrentState != HitDropState;
 
     /// <summary>
     /// ダメージを受ける(StateAuthority側のみ実行)
@@ -779,9 +693,6 @@ public class Player : NetworkBehaviour
 
         HP = Mathf.Max(0, HP - data.damage);
         ApplyKnockback(attackerX, data.knockback);
-
-        //被弾前の入力でコマンドが暴発しないよう履歴を消す
-        m_CommandDetector.Clear();
 
         //HPが0になったらKO
         if (IsKO)
@@ -868,6 +779,9 @@ public class Player : NetworkBehaviour
         for (int i = 0; i < count; i++)
         {
             if (!TryGetTarget(i, out Player target)) continue;
+
+            //無敵状態の相手は攻撃対象ではない
+            if (!target.CanTakeHit) continue;
 
             target.TakeDamage(data, this.transform.position.x);
             return true;

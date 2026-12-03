@@ -30,19 +30,27 @@ public class PlayerWalkState : PlayerState
             return;
         }
 
+        //回避入力
         if(m_Player.IsDodgePressed && m_Player.IsGrounded)
         {
             m_Player.ChangeState(m_Player.DodgeState);
             return;
         }
 
-        if (IsTryCommandAttack()) return;
+
+        //対空技
+        if(m_Player.Input.IsUpAttack && m_Player.IsInputForward)
+        {
+            m_Player.ChangeState(m_Player.AntiAirState);
+            return;
+        }
 
         //上にあるほど優先度が高い
         if (IsTryChangeState(!input.Direction.IsHorizontal(), m_Player.IdleState) ||  //左右入力がなくなったらIdle
-            IsTryChangeState(input.IsNormalAttack,m_Player.NormalAttackState) ||
-            IsTryChangeState(input.IsLowAttack,m_Player.LowAttackState) ||
-            IsTryChangeState(input.IsForwardAttack,m_Player.ForwardAttackState))        
+            IsTryChangeState(input.Direction.IsDown(), m_Player.CrouchIdleState) ||  //しゃがみ
+            IsTryChangeState(input.IsNormalAttack,m_Player.NormalAttackState) ||      //通常攻撃
+            IsTryChangeState(input.IsLowAttack,m_Player.LowAttackState) ||            //下攻撃
+            IsTryChangeState(input.IsForwardAttack,m_Player.ForwardAttackState))      //前攻撃
         {
             return;
         }

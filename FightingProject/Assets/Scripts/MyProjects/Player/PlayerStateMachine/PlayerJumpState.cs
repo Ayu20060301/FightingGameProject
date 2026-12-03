@@ -7,18 +7,17 @@ public class PlayerJumpState : PlayerState
 
     private enum Phase
     {
-        Air,     //踏み切り～滞空(In)
+        Air,     //踏み切り～対空(In)
         Land,  //着地モーション(Out)
     }
 
     private Phase m_Phase;
     private AnimationState m_InAnimation;
     private AnimationState m_OutAnimation;
-    private bool m_HasLeftGround;   //一度でも地面を離れたか
-
     //着地モーション中か
     public bool IsLanding => m_Phase == Phase.Land;
 
+    private bool m_IsHasLeftGround;
 
     public PlayerJumpState(Player player) : base(player)
     {
@@ -48,7 +47,7 @@ public class PlayerJumpState : PlayerState
         }
 
         //ジャンプ入力を消費し、踏み切り時の横方向を固定
-        m_HasLeftGround = false;
+        m_IsHasLeftGround = false;
 
         m_Player.StartJump();
         m_Player.RPC_PlayAnimation(m_InAnimation);

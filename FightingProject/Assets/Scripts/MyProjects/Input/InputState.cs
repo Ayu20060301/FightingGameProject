@@ -71,6 +71,9 @@ public class InputState
     /// </summary>
     public bool IsForwardAttack { get; private set; }
 
+    /// <summary>
+    /// 上攻撃
+    /// </summary>
     public bool IsUpAttack { get; private set; }
 
     /// <summary>
@@ -81,6 +84,7 @@ public class InputState
         bool isNormalAttack,
         bool isLowAttack,
         bool isForwardAttack,
+        bool isUpAttack,
         bool isJump
         )
     {
@@ -88,6 +92,7 @@ public class InputState
         IsNormalAttack = isNormalAttack;
         IsLowAttack = isLowAttack;
         IsForwardAttack = isForwardAttack;
+        IsUpAttack = isUpAttack;
         IsJump = isJump;
     }
 

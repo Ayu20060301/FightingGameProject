@@ -46,15 +46,6 @@ public abstract class PlayerState
 
     }
 
-    //コマンドが成立していれば、対応する技へ遷移する
-    protected bool IsTryCommandAttack()
-    {
-        if (!m_Player.IsNormalAttackPressed) return false;
 
-        if (!m_Player.TryGetCommandAttack(AttackButton.NormalAttack, out CommandData command)) return false;
-
-        m_Player.ChangeToCommandAttack(command);
-        return true;
-    }
 
 }

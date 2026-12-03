@@ -17,6 +17,8 @@ public enum AttackSlot
    AirAttack,    //空中攻撃
 
    CrouchAttack, //しゃがみ攻撃
+
+   AntiAirAttack, //対空攻撃
 }
 
 /// <summary>
@@ -72,6 +74,9 @@ public class CharacterData : ScriptableObject
     [SerializeField]
     private AttackData m_CrouchAttack;
 
+    [SerializeField]
+    private AttackData m_AntiAirAttack;
+
     [Header("コマンド技")]
     [Tooltip("このキャラが使えるコマンド技")]
     public CommandData[] commands;
@@ -87,10 +92,11 @@ public class CharacterData : ScriptableObject
             case AttackSlot.NormalAttack2: return m_NormalAttack2;
             case AttackSlot.NormalAttack3: return m_NormalAttack3;
             case AttackSlot.NormalAttack4: return m_NormalAttack4;
-            case AttackSlot.LowAttack: return m_LowAttack;
+            case AttackSlot.LowAttack:     return m_LowAttack;
             case AttackSlot.ForwardAttack: return m_ForwardAttack;
-            case AttackSlot.AirAttack:  return m_AirAttack;
-            case AttackSlot.CrouchAttack: return m_CrouchAttack; 
+            case AttackSlot.AirAttack:     return m_AirAttack;
+            case AttackSlot.CrouchAttack:  return m_CrouchAttack;
+            case AttackSlot.AntiAirAttack: return m_AntiAirAttack;
             default: return null;
         }
     }

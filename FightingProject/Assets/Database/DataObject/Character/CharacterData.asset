@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CharacterData
   characterName: Samurai
   maxHP: 100
-  speed: 2
+  speed: 2.5
   jumpHeight: 1
   jumpMoveSpeed: 3
   gravity: -20
@@ -28,6 +28,8 @@ MonoBehaviour:
     startupTicks: 5
     activeTicks: 12
     knockback: 1
+    isHitDrop: 0
+    launchSpeed: 0
     comboStartTicks: 20
     comboEndTicks: 40
   m_NormalAttack2:
@@ -37,6 +39,8 @@ MonoBehaviour:
     startupTicks: 6
     activeTicks: 12
     knockback: 1
+    isHitDrop: 0
+    launchSpeed: 0
     comboStartTicks: 20
     comboEndTicks: 40
   m_NormalAttack3:
@@ -46,6 +50,8 @@ MonoBehaviour:
     startupTicks: 8
     activeTicks: 12
     knockback: 1.5
+    isHitDrop: 0
+    launchSpeed: 0
     comboStartTicks: 20
     comboEndTicks: 40
   m_NormalAttack4:
@@ -55,6 +61,8 @@ MonoBehaviour:
     startupTicks: 12
     activeTicks: 12
     knockback: 3
+    isHitDrop: 0
+    launchSpeed: 0
     comboStartTicks: 20
     comboEndTicks: 40
   m_LowAttack:
@@ -64,6 +72,8 @@ MonoBehaviour:
     startupTicks: 5
     activeTicks: 12
     knockback: 2.5
+    isHitDrop: 0
+    launchSpeed: 0
     comboStartTicks: 10
     comboEndTicks: 28
   m_ForwardAttack:
@@ -73,6 +83,8 @@ MonoBehaviour:
     startupTicks: 12
     activeTicks: 12
     knockback: 5
+    isHitDrop: 0
+    launchSpeed: 0
     comboStartTicks: 10
     comboEndTicks: 28
   m_AirAttack:
@@ -82,6 +94,8 @@ MonoBehaviour:
     startupTicks: 7
     activeTicks: 12
     knockback: 3.5
+    isHitDrop: 0
+    launchSpeed: 0
     comboStartTicks: 10
     comboEndTicks: 28
   m_CrouchAttack:
@@ -91,6 +105,19 @@ MonoBehaviour:
     startupTicks: 6
     activeTicks: 3
     knockback: 3.5
+    isHitDrop: 0
+    launchSpeed: 0
     comboStartTicks: 10
     comboEndTicks: 28
+  m_AntiAirAttack:
+    label: 
+    damage: 5
+    hitStunTicks: 20
+    startupTicks: 6
+    activeTicks: 12
+    knockback: 3
+    isHitDrop: 1
+    launchSpeed: 8
+    comboStartTicks: 10
+    comboEndTicks: 40
   commands: []

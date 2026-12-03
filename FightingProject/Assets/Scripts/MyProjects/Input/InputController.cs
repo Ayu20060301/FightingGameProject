@@ -57,12 +57,14 @@ public class InputController : MonoBehaviour
         m_IsNormalAttack |= player.NormalAttack.WasPressedThisFrame();
         m_IsLowAttack |= player.LowAttack.WasPressedThisFrame();
         m_IsForwardAttack |= player.ForwardAttack.WasPressedThisFrame();
+        m_IsUpAttack |= player.UpAttack.WasPressedThisFrame();
 
         State.SetInput(
             GetDirection(),
             m_IsNormalAttack,
             m_IsLowAttack,
             m_IsForwardAttack,
+            m_IsUpAttack,
             m_IsJump
             );
     }
