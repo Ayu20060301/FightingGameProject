@@ -45,6 +45,13 @@ public class PlayerWalkState : PlayerState
             return;
         }
 
+        //突進技
+        if(m_Player.IsChargeCommand)
+        {
+            m_Player.ChangeState(m_Player.ChargeAttackState);
+            return;
+        }
+
         //上にあるほど優先度が高い
         if (IsTryChangeState(!input.Direction.IsHorizontal(), m_Player.IdleState) ||  //左右入力がなくなったらIdle
             IsTryChangeState(input.Direction.IsDown(), m_Player.CrouchIdleState) ||  //しゃがみ

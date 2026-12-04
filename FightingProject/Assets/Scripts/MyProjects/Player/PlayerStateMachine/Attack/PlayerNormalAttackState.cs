@@ -9,7 +9,6 @@ public class PlayerNormalAttackState : PlayerAttackState
         AttackSlot.NormalAttack,
         AttackSlot.NormalAttack2,
         AttackSlot.NormalAttack3,
-        AttackSlot.NormalAttack4,
     };
 
     private static readonly AnimationState[] ComboAnimations =
@@ -17,7 +16,6 @@ public class PlayerNormalAttackState : PlayerAttackState
         AnimationState.NormalAttack,
         AnimationState.NormalAttack2,
         AnimationState.NormalAttack3,
-        AnimationState.NormalAttack4,
     };
 
     private int m_ComboIndex;

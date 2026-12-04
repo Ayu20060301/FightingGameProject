@@ -13,19 +13,37 @@ public class TimerUI : MonoBehaviour
     private float m_LowTimeThreshold = 10.0f;
 
     private RoundManager m_RoundManager;
+    private float m_DisplayTime;
 
     // Update is called once per frame
     void Update()
     {
-        if(m_RoundManager == null || !m_RoundManager.Object.IsValid)
+
+        if (!IsTryGetRoundManager()) return;
+       
+        switch(m_RoundManager.m_Phase)
         {
-            m_RoundManager = FindFirstObjectByType<RoundManager>();
-            return;
+            case RoundManager.RoundPhase.Ready:
+                m_DisplayTime = m_RoundManager.RoundTime;
+                break;
+            case RoundManager.RoundPhase.Fighting:
+                m_DisplayTime = m_RoundManager.RemainingTime;
+                break;
         }
 
-        float time = m_RoundManager.RemainingTime;
+        m_Text.text = Mathf.CeilToInt(m_DisplayTime).ToString("00");
+        m_Text.color = m_DisplayTime <= m_LowTimeThreshold ? m_LowColor : m_NormalColor;
+    }
 
-        m_Text.text = Mathf.CeilToInt(time).ToString("00");
-        m_Text.color = time <= m_LowTimeThreshold ? m_LowColor : m_NormalColor;
+    private bool IsTryGetRoundManager()
+    {
+        if(m_RoundManager == null)
+        {
+            m_RoundManager = FindFirstObjectByType<RoundManager>();
+        }
+
+        return m_RoundManager != null
+            && m_RoundManager.Object != null
+            && m_RoundManager.Object.IsValid;
     }
 }

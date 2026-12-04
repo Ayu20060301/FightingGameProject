@@ -63,7 +63,10 @@ public enum AnimationState
 
     //===コマンド攻撃===
     AntiAir, //対空
+    ChargeAttack, //突進
+    AerialAttack,
 
+    //==================
 
     //ダメージを受けた際の各アニメーション
     Hit,            //立ち喰らい
@@ -132,7 +135,9 @@ public class PlayerAnimator
         { AnimationState.Death,          "Death"},
         { AnimationState.Down_In,        "Down_In"},
         { AnimationState.Down_Loop,      "Down_Loop"},
-        { AnimationState.AntiAir,        "AntiAir"},
+        { AnimationState.AntiAir,        "AntiAirAttack"},
+        { AnimationState.ChargeAttack,   "ChargeAttack"},
+        { AnimationState.AerialAttack,   "AerialAttack"},
     };
 
     private readonly Animator m_Anim;

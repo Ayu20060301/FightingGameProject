@@ -66,6 +66,11 @@ public class PlayerJumpState : PlayerState
                     return;
                 }
 
+                if(m_Player.IsMovingForward && m_Player.Input.IsUpAttack)
+                {
+                    //m_Player.ChangeState(m_Player.)
+                }
+
                 else if(m_Player.IsAnimationFinished(m_InAnimation))
                 {
                     m_Phase = Phase.Land;

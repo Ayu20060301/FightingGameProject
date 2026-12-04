@@ -1,4 +1,5 @@
 using Fusion;
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class Player : NetworkBehaviour
@@ -70,7 +71,6 @@ public class Player : NetworkBehaviour
 
     //--- コンポーネント・参照 ---
     private CharacterController m_Controller;
-    private RoundManager m_RoundManager;
     private Player m_Opponent;
     private PlayerAnimator m_PlayerAnim;
 
@@ -106,6 +106,9 @@ public class Player : NetworkBehaviour
     private readonly Collider[] m_HitBuffer = new Collider[16];
 
     //--- ラウンド ---
+
+    private RoundManager m_RoundManager;
+
     private Vector3 m_StartPosition;         //ラウンド開始時に戻す初期位置
 
     #endregion
@@ -142,10 +145,11 @@ public class Player : NetworkBehaviour
     public PlayerAirAttackState AirAttackState { get; private set; }
     public PlayerCrouchAttackState CrouchAttackState { get; private set; }
     public PlayerAntiAirState AntiAirState { get; private set; }
+    public PlayerChargeAttackState ChargeAttackState { get; private set; }
+    public PlayerAerialAttackState AerialAttackState { get; private set; }
     public PlayerHitState HitState { get; private set; }
     public PlayerHitDropState HitDropState { get; private set; }
     public PlayerDodgeState DodgeState { get; private set; }
-    public PlayerKOState KOState { get; private set; }
     public PlayerDeathState DeathState { get; private set; }
     public PlayerDownState DownState { get; private set; }
 
@@ -175,6 +179,8 @@ public class Player : NetworkBehaviour
     public AttackData AirAttackData => m_CharacterData.GetAttack(AttackSlot.AirAttack);
     public AttackData CrouchAttackData => m_CharacterData.GetAttack(AttackSlot.CrouchAttack);
     public AttackData AntiAirAttackData => m_CharacterData.GetAttack(AttackSlot.AntiAirAttack);
+    public AttackData ChargeAttackData => m_CharacterData.GetAttack(AttackSlot.ChargeAttack);
+    public AttackData AerialAttackData => m_CharacterData.GetAttack(AttackSlot.AerialAttack);
 
     //--- 状態参照 ---
     public InputState Input => m_Input;
@@ -194,6 +200,14 @@ public class Player : NetworkBehaviour
     public bool IsMovingForward => m_HorizontalSign * FacingDir > 0.0f && m_VerticalSign > 0;
     public bool IsInputBackward => m_HorizontalSign * FacingDir < 0.0f;
     public bool IsInputForward => m_HorizontalSign * FacingDir > 0.0f;
+
+
+    //--- 突進 ---
+    public bool IsChargeButtonInput =>
+        IsFacingRight ? m_Input.IsForwardAttack : m_Input.IsNormalAttack;
+
+    //突進技のコマンドが成立しているか
+    public bool IsChargeCommand => IsInputForward && IsChargeButtonInput;
 
     //--- 入力の立ち上がり ---
     public bool IsJumpPressed => m_IsJumpPressed;
@@ -223,7 +237,9 @@ public class Player : NetworkBehaviour
         CurrentState == ForwardAttackState ||
         CurrentState == AirAttackState ||
         CurrentState == CrouchAttackState ||
-        CurrentState == AntiAirState;
+        CurrentState == AntiAirState ||
+        CurrentState == ChargeAttackState ||
+        CurrentState == AerialAttackState;
         
 
     //左右移動出来ない状態か(攻撃は地上のときだけロック。空中攻撃では空中制御を残す)
@@ -233,7 +249,6 @@ public class Player : NetworkBehaviour
         CurrentState == HitDropState ||
         CurrentState == AntiAirState ||
         CurrentState == DodgeState ||
-        CurrentState == KOState ||
         CurrentState == JumpState ||
         (IsAttackState && m_Controller.isGrounded);
 
@@ -311,10 +326,11 @@ public class Player : NetworkBehaviour
         AirAttackState = new PlayerAirAttackState(this);
         CrouchAttackState = new PlayerCrouchAttackState(this);
         AntiAirState = new PlayerAntiAirState(this);
+        ChargeAttackState = new PlayerChargeAttackState(this);
+        AerialAttackState = new PlayerAerialAttackState(this);
         HitState = new PlayerHitState(this);
         HitDropState = new PlayerHitDropState(this);
         DodgeState = new PlayerDodgeState(this);
-        KOState = new PlayerKOState(this);
         DeathState = new PlayerDeathState(this);
         DownState = new PlayerDownState(this);
     }
@@ -390,12 +406,12 @@ public class Player : NetworkBehaviour
     /// </summary>
     private bool IsFightPhase()
     {
-        if (m_RoundManager == null)
+        if(m_RoundManager == null)
         {
             m_RoundManager = FindFirstObjectByType<RoundManager>();
         }
 
-        return m_RoundManager != null && m_RoundManager.Phase == RoundManager.RoundPhase.Fight;
+        return m_RoundManager != null && m_RoundManager.m_Phase == RoundManager.RoundPhase.Fighting;
     }
 
     #endregion
@@ -697,7 +713,7 @@ public class Player : NetworkBehaviour
         //HPが0になったらKO
         if (IsKO)
         {
-            ChangeState(KOState);
+            //後で実装
             return;
         }
 
@@ -835,6 +851,7 @@ public class Player : NetworkBehaviour
     public bool IsForwardAttackFinished() => IsAnimationFinished(AnimationState.ForwardAttack);
     public bool IsAirAttackFinished() => IsAnimationFinished(AnimationState.AirAttack);
     public bool IsCrouchAttackFinished() => IsAnimationFinished(AnimationState.CrouchAttack);
-
+    public bool IsChargeAttackFinished() => IsAnimationFinished(AnimationState.ChargeAttack);
+    public bool IsAerialAttackFinished() => IsAnimationFinished(AnimationState.AerialAttack);
     #endregion
 }

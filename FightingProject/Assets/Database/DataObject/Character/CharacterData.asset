@@ -120,4 +120,15 @@ MonoBehaviour:
     launchSpeed: 8
     comboStartTicks: 10
     comboEndTicks: 40
+  m_ChargeAttack:
+    label: 
+    damage: 5
+    hitStunTicks: 20
+    startupTicks: 6
+    activeTicks: 12
+    knockback: 3
+    isHitDrop: 1
+    launchSpeed: 0
+    comboStartTicks: 10
+    comboEndTicks: 40
   commands: []
