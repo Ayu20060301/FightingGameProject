@@ -21,7 +21,7 @@ public class TimerUI : MonoBehaviour
 
         if (!IsTryGetRoundManager()) return;
        
-        switch(m_RoundManager.m_Phase)
+        switch(m_RoundManager.Phase)
         {
             case RoundManager.RoundPhase.Ready:
                 m_DisplayTime = m_RoundManager.RoundTime;

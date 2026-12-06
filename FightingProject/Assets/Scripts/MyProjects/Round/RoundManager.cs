@@ -25,20 +25,20 @@ public class RoundManager : NetworkBehaviour
 
 
     [Networked] 
-    public RoundPhase m_Phase { get; private set; }
+    public RoundPhase Phase { get; private set; }
     [Networked]
-    public EndReason m_Reason { get; private set; }
+    public EndReason Reason { get; private set; }
     [Networked] 
-    public int m_CurrentRound { get; private set; }
+    public int CurrentRound { get; private set; }
     [Networked] 
-    public int m_LastWinner { get; private set; } = -1;
+    public int LastWinner { get; private set; } = -1;
     [Networked] 
     private TickTimer m_PhaseTimer { get; set; }
     [Networked, Capacity(2)] 
     private NetworkArray<int> m_Wins => default;
 
     public float RemainingTime => m_PhaseTimer.RemainingTime(Runner) ?? 0.0f;
-    public int GetWIns(int index) => m_Wins[index];
+    public int GetWins(int index) => m_Wins[index];
 
     private ChangeDetector m_Changes;
 
@@ -47,6 +47,7 @@ public class RoundManager : NetworkBehaviour
     public float RoundTime => m_RoundTime; //制限時間
 
     public int MaxRounds => m_MaxRounds;
+    public int RoundsToWin => m_RoundsToWin;
 
     public override void Spawned()
     {
@@ -54,7 +55,7 @@ public class RoundManager : NetworkBehaviour
 
         if(Object.HasStateAuthority)
         {
-            m_CurrentRound = 1;
+            CurrentRound = 1;
             EnterPhase(RoundPhase.Ready, m_ReadyTime);
         }
     }
@@ -64,7 +65,7 @@ public class RoundManager : NetworkBehaviour
         if (!Object.HasStateAuthority) return;
         if (!FindPlayers()) return;
         
-        switch(m_Phase)
+        switch(Phase)
         {
             case RoundPhase.Ready:
                 if(m_PhaseTimer.Expired(Runner))
@@ -89,13 +90,13 @@ public class RoundManager : NetworkBehaviour
     {
         foreach(string change in m_Changes.DetectChanges(this))
         {
-            if (change != nameof(m_Phase)) continue;
+            if (change != nameof(Phase)) continue;
 
-            switch(m_Phase)
+            switch(Phase)
             {
-                case RoundPhase.Ready:    OnRoundStart?.Invoke(m_CurrentRound); break;
-                case RoundPhase.RoundEnd: OnRoundEnd?.Invoke(m_LastWinner); break;
-                case RoundPhase.MatchEnd: OnMatchEnd?.Invoke(m_LastWinner); break;
+                case RoundPhase.Ready:    OnRoundStart?.Invoke(CurrentRound); break;
+                case RoundPhase.RoundEnd: OnRoundEnd?.Invoke(LastWinner); break;
+                case RoundPhase.MatchEnd: OnMatchEnd?.Invoke(LastWinner); break;
             }
         }
     }
@@ -118,9 +119,9 @@ public class RoundManager : NetworkBehaviour
 
     private void EndRound(int winner, EndReason reason)
     {
-        m_Reason = reason;
+        Reason = reason;
     
-        m_LastWinner = winner;
+        LastWinner = winner;
         if(winner >= 0)
         {
             m_Wins.Set(winner, m_Wins[winner] + 1);
@@ -129,12 +130,24 @@ public class RoundManager : NetworkBehaviour
         bool isMatchEnd =
             m_Wins[0] >= m_RoundsToWin ||
             m_Wins[1] >= m_RoundsToWin ||
-            m_CurrentRound >= m_MaxRounds;
+            CurrentRound >= m_MaxRounds;
+
+        //KOした側のStateを決める
+        if(reason == EndReason.KO)
+        {
+            foreach(Player p in m_Players)
+            {
+                if(p.IsKO)
+                {
+                    p.EnterKOState(isMatchEnd);
+                }
+            }
+        }
 
         if(isMatchEnd)
         {
             //試合の勝者を確定
-            m_LastWinner = m_Wins[0] == m_Wins[1] ? -1 : (m_Wins[0] > m_Wins[1] ? 0 : 1);
+            LastWinner = m_Wins[0] == m_Wins[1] ? -1 : (m_Wins[0] > m_Wins[1] ? 0 : 1);
         }
 
         EnterPhase(isMatchEnd ? RoundPhase.MatchEnd : RoundPhase.RoundEnd, m_RoundEndTime);
@@ -142,7 +155,7 @@ public class RoundManager : NetworkBehaviour
 
     private void NextRound()
     {
-        m_CurrentRound++;
+        CurrentRound++;
         foreach(Player p in m_Players)
         {
             p.ResetForNextRound();
@@ -159,7 +172,7 @@ public class RoundManager : NetworkBehaviour
 
     private void EnterPhase(RoundPhase phase,float seconds)
     {
-        m_Phase = phase;
+        Phase = phase;
         m_PhaseTimer = TickTimer.CreateFromSeconds(Runner, seconds);
     }
 

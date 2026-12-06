@@ -41,12 +41,13 @@ public class PlayerIdleState : PlayerState
             return;
         }
 
-        //突進技
-        if (m_Player.IsChargeCommand)
+        //迎撃技
+        if(m_Player.Input.IsUpAttack && m_Player.IsInputBackward)
         {
-            m_Player.ChangeState(m_Player.ChargeAttackState);
+            m_Player.ChangeState(m_Player.GeigekiAttackState);
             return;
         }
+
 
         //上にあるほど優先度が高い
         if (IsTryChangeState(input.Direction.IsHorizontal(), m_Player.WalkState) ||    //左右移動

@@ -68,7 +68,7 @@ public class PlayerJumpState : PlayerState
 
                 if(m_Player.IsMovingForward && m_Player.Input.IsUpAttack)
                 {
-                    //m_Player.ChangeState(m_Player.)
+                    m_Player.ChangeState(m_Player.AerialAttackState);
                 }
 
                 else if(m_Player.IsAnimationFinished(m_InAnimation))

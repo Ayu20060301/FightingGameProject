@@ -130,8 +130,16 @@ public class NetworkManager : MonoBehaviour, INetworkRunnerCallbacks
         Vector3 spawnPos = SpawnPositions[slot];
         Quaternion spawnRot = Quaternion.Euler(0.0f, SpawnYaws[slot], 0.0f);
 
-        //プレイヤーをスポーン
-        NetworkObject obj = runner.Spawn(m_PlayerPrefab, spawnPos, spawnRot,player);
+        //プレイヤーをスポーン(Spawned()より前にPlayerIndexを確定させる)
+        NetworkObject obj = runner.Spawn(
+            m_PlayerPrefab,
+            spawnPos,
+            spawnRot,
+            player,
+            (r, spawnedObj) =>
+            {
+                spawnedObj.GetComponent<Player>().PlayerIndex = slot;
+            });
 
         //プレイヤーオブジェクトを登録
         runner.SetPlayerObject(player, obj);
@@ -172,6 +180,8 @@ public class NetworkManager : MonoBehaviour, INetworkRunnerCallbacks
         {
             runner.Despawn(obj);
         }
+
+        m_Slots.Remove(player);
     }
 
     public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason)

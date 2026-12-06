@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CharacterData
   characterName: Samurai
   maxHP: 100
-  speed: 2.5
+  speed: 3.5
   jumpHeight: 1
   jumpMoveSpeed: 3
   gravity: -20
@@ -128,6 +128,28 @@ MonoBehaviour:
     activeTicks: 12
     knockback: 3
     isHitDrop: 1
+    launchSpeed: 0
+    comboStartTicks: 10
+    comboEndTicks: 40
+  m_AerialAttack:
+    label: 
+    damage: 5
+    hitStunTicks: 20
+    startupTicks: 6
+    activeTicks: 4
+    knockback: 3
+    isHitDrop: 0
+    launchSpeed: 0
+    comboStartTicks: 10
+    comboEndTicks: 40
+  m_GetgekiAttack:
+    label: 
+    damage: 5
+    hitStunTicks: 20
+    startupTicks: 6
+    activeTicks: 4
+    knockback: 3
+    isHitDrop: 0
     launchSpeed: 0
     comboStartTicks: 10
     comboEndTicks: 40

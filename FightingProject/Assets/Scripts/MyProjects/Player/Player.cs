@@ -1,5 +1,4 @@
 using Fusion;
-using Unity.VisualScripting;
 using UnityEngine;
 
 public class Player : NetworkBehaviour
@@ -147,6 +146,7 @@ public class Player : NetworkBehaviour
     public PlayerAntiAirState AntiAirState { get; private set; }
     public PlayerChargeAttackState ChargeAttackState { get; private set; }
     public PlayerAerialAttackState AerialAttackState { get; private set; }
+    public PlayerGeigekiAttackState GeigekiAttackState { get; private set; }
     public PlayerHitState HitState { get; private set; }
     public PlayerHitDropState HitDropState { get; private set; }
     public PlayerDodgeState DodgeState { get; private set; }
@@ -181,6 +181,7 @@ public class Player : NetworkBehaviour
     public AttackData AntiAirAttackData => m_CharacterData.GetAttack(AttackSlot.AntiAirAttack);
     public AttackData ChargeAttackData => m_CharacterData.GetAttack(AttackSlot.ChargeAttack);
     public AttackData AerialAttackData => m_CharacterData.GetAttack(AttackSlot.AerialAttack);
+    public AttackData GeigekiAttackData => m_CharacterData.GetAttack(AttackSlot.GeigekiAttack);
 
     //--- 状態参照 ---
     public InputState Input => m_Input;
@@ -239,7 +240,8 @@ public class Player : NetworkBehaviour
         CurrentState == CrouchAttackState ||
         CurrentState == AntiAirState ||
         CurrentState == ChargeAttackState ||
-        CurrentState == AerialAttackState;
+        CurrentState == AerialAttackState ||
+        CurrentState == GeigekiAttackState;
         
 
     //左右移動出来ない状態か(攻撃は地上のときだけロック。空中攻撃では空中制御を残す)
@@ -328,6 +330,7 @@ public class Player : NetworkBehaviour
         AntiAirState = new PlayerAntiAirState(this);
         ChargeAttackState = new PlayerChargeAttackState(this);
         AerialAttackState = new PlayerAerialAttackState(this);
+        GeigekiAttackState = new PlayerGeigekiAttackState(this);
         HitState = new PlayerHitState(this);
         HitDropState = new PlayerHitDropState(this);
         DodgeState = new PlayerDodgeState(this);
@@ -411,7 +414,7 @@ public class Player : NetworkBehaviour
             m_RoundManager = FindFirstObjectByType<RoundManager>();
         }
 
-        return m_RoundManager != null && m_RoundManager.m_Phase == RoundManager.RoundPhase.Fighting;
+        return m_RoundManager != null && m_RoundManager.Phase == RoundManager.RoundPhase.Fighting;
     }
 
     #endregion
@@ -710,19 +713,15 @@ public class Player : NetworkBehaviour
         HP = Mathf.Max(0, HP - data.damage);
         ApplyKnockback(attackerX, data.knockback);
 
-        //HPが0になったらKO
-        if (IsKO)
-        {
-            //後で実装
-            return;
-        }
-
         if (data.isHitDrop)
         {
             EnterHitDropState(data.launchSpeed);
             return;
         }
 
+        //HPが0になったらKO
+        if (IsKO)  return;
+        
         EnterHitState(data.hitStunTicks);
     }
 
@@ -762,6 +761,23 @@ public class Player : NetworkBehaviour
 
     #endregion
 
+    #region KO
+
+    /// <summary>
+    /// KO時のStateへ遷移する
+    /// </summary>
+    /// <param name="isMatchEnd">試合が決まるKOならtrue、それ以外はDownState</param>
+    public void EnterKOState(bool isMatchEnd)
+    {
+        if (!Object.HasStateAuthority) return;
+
+        //ヒットドロップ中は、落下～ダウンをそのまま見せる
+        if (CurrentState == HitDropState) return;
+
+        ChangeState(isMatchEnd ? DeathState : DownState);
+    }
+
+    #endregion
 
     #region 攻撃判定
 
@@ -853,5 +869,6 @@ public class Player : NetworkBehaviour
     public bool IsCrouchAttackFinished() => IsAnimationFinished(AnimationState.CrouchAttack);
     public bool IsChargeAttackFinished() => IsAnimationFinished(AnimationState.ChargeAttack);
     public bool IsAerialAttackFinished() => IsAnimationFinished(AnimationState.AerialAttack);
+    public bool IsGeigekiAttackFinished() => IsAnimationFinished(AnimationState.GeigekiAttack);
     #endregion
 }

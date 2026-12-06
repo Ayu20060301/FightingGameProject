@@ -91,6 +91,10 @@ public class PlayerHitDropState : PlayerState
     /// </summary>
     private void UpdateWait()
     {
+
+        //KOしている場合は、倒れたまま起き上がらない
+        if (m_Player.IsKO) return;
+
         m_WaitTimer -= m_Player.Runner.DeltaTime;
 
         if (m_WaitTimer > 0.0f) return;

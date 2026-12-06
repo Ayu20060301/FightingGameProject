@@ -22,7 +22,9 @@ public enum AttackSlot
 
    ChargeAttack, //突進攻撃
 
-   AerialAttack,
+   AerialAttack, //空中でのコマンド攻撃
+
+   GeigekiAttack, //迎撃攻撃
 }
 
 /// <summary>
@@ -87,6 +89,9 @@ public class CharacterData : ScriptableObject
     [SerializeField]
     private AttackData m_AerialAttack;
 
+    [SerializeField]
+    private AttackData m_GetgekiAttack;
+
     [Header("コマンド技")]
     [Tooltip("このキャラが使えるコマンド技")]
     public CommandData[] commands;
@@ -109,6 +114,7 @@ public class CharacterData : ScriptableObject
             case AttackSlot.AntiAirAttack: return m_AntiAirAttack;
             case AttackSlot.ChargeAttack:  return m_ChargeAttack;
             case AttackSlot.AerialAttack:  return m_AerialAttack;
+            case AttackSlot.GeigekiAttack: return m_GetgekiAttack;
             default: return null;
         }
     }

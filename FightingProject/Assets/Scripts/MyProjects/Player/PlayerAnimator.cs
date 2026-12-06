@@ -65,7 +65,7 @@ public enum AnimationState
     AntiAir, //対空
     ChargeAttack, //突進
     AerialAttack,
-
+    GeigekiAttack, //迎撃攻撃
     //==================
 
     //ダメージを受けた際の各アニメーション
@@ -138,6 +138,7 @@ public class PlayerAnimator
         { AnimationState.AntiAir,        "AntiAirAttack"},
         { AnimationState.ChargeAttack,   "ChargeAttack"},
         { AnimationState.AerialAttack,   "AerialAttack"},
+        { AnimationState.GeigekiAttack,  "GeigekiAttack"},
     };
 
     private readonly Animator m_Anim;
