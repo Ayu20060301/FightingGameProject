@@ -90,6 +90,9 @@ public enum AnimationState
     Down_Loop,
 
     Death, //死亡
+
+    Win,  //勝利
+
 }
 
 public class PlayerAnimator
@@ -139,6 +142,7 @@ public class PlayerAnimator
         { AnimationState.ChargeAttack,   "ChargeAttack"},
         { AnimationState.AerialAttack,   "AerialAttack"},
         { AnimationState.GeigekiAttack,  "GeigekiAttack"},
+        {AnimationState.Win,             "Win"},
     };
 
     private readonly Animator m_Anim;

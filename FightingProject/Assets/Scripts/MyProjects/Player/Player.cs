@@ -152,7 +152,7 @@ public class Player : NetworkBehaviour
     public PlayerDodgeState DodgeState { get; private set; }
     public PlayerDeathState DeathState { get; private set; }
     public PlayerDownState DownState { get; private set; }
-
+    public PlayerWinState WinState { get; private set; }
     public PlayerState CurrentState => m_StateMachine.CurrentState;
 
     /// <summary>
@@ -252,6 +252,7 @@ public class Player : NetworkBehaviour
         CurrentState == AntiAirState ||
         CurrentState == DodgeState ||
         CurrentState == JumpState ||
+        CurrentState == WinState ||
         (IsAttackState && m_Controller.isGrounded);
 
     #endregion
@@ -336,6 +337,7 @@ public class Player : NetworkBehaviour
         DodgeState = new PlayerDodgeState(this);
         DeathState = new PlayerDeathState(this);
         DownState = new PlayerDownState(this);
+        WinState = new PlayerWinState(this);
     }
     /// <summary>
     /// FightCameraの追従対象へ登録・解除する

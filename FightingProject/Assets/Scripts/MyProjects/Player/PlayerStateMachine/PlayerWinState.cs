@@ -1,16 +1,15 @@
 using UnityEngine;
 
-public class PlayerWinState : MonoBehaviour
+public class PlayerWinState : PlayerState
 {
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    public PlayerWinState(Player player) : base(player)
     {
-        
+
     }
 
-    // Update is called once per frame
-    void Update()
+
+    public override void Enter()
     {
-        
+        m_Player.RPC_PlayAnimation(AnimationState.Win);
     }
 }
