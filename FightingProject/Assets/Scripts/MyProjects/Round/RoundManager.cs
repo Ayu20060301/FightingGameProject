@@ -49,6 +49,8 @@ public class RoundManager : NetworkBehaviour
     public int MaxRounds => m_MaxRounds;
     public int RoundsToWin => m_RoundsToWin;
 
+    public float RoundEndTime => m_RoundEndTime;
+
     public override void Spawned()
     {
         m_Changes = GetChangeDetector(ChangeDetector.Source.SimulationState);

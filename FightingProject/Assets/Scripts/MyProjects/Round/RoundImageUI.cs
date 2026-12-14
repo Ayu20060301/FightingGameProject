@@ -126,8 +126,7 @@ public class RoundImageUI : MonoBehaviour
         //数字のスプライトを差し替える
         int index = Mathf.Clamp(round - 1, 0, m_NumberSprite.Length - 1);
         m_NumberImage.sprite = m_NumberSprite[index];
-        m_NumberImage.SetNativeSize();  //数字ごとに画像サイズが違う場合に備える
-
+       
         Show(m_RoundGroup);
     }
 
@@ -167,7 +166,7 @@ public class RoundImageUI : MonoBehaviour
 
     private bool IsTryGetRoundManager()
     {
-        if ((m_RoundManager))
+        if ((m_RoundManager == null))
         {
             m_RoundManager = FindFirstObjectByType<RoundManager>();
         }

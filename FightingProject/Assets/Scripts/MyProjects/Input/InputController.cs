@@ -30,11 +30,13 @@ public class InputController : MonoBehaviour
     private void OnEnable()
     {
         m_Input.Player.Enable();
+        m_Input.UI.Enable();
     }
 
     private void OnDisable()
     {
         m_Input.Player.Disable();
+        m_Input.UI.Disable();
     }
 
 

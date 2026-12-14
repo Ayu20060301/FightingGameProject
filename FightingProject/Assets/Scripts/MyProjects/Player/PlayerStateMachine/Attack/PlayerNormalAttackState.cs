@@ -62,6 +62,9 @@ public class PlayerNormalAttackState : PlayerAttackState
 
         if (!m_IsComboQueued) return false;
 
+        //当たっていない攻撃からはコンボにつながらない
+        if (!IsHit) return false;
+
         AttackData data = Data;
 
         if (data == null || !data.IsComboWindow(ElapsedTicks)) return false;
@@ -72,5 +75,4 @@ public class PlayerNormalAttackState : PlayerAttackState
         BeginAttack(ComboAnimations[m_ComboIndex]);
         return true;
     }
-
 }
