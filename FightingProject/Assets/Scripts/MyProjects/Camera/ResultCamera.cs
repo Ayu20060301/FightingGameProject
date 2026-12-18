@@ -14,12 +14,8 @@ public class ResultCamera : MonoBehaviour
     [SerializeField]
     private Vector3 m_PivotOffset = new Vector3(0.0f, 1.2f, 0.0f);
 
-
     [SerializeField]
-    private GameObject m_HpBar;
-
-    [SerializeField]
-    private GameObject m_WinMarker;
+    private GameObject m_PlayUI;
 
     [Header("フェード")]
     [SerializeField]
@@ -29,7 +25,7 @@ public class ResultCamera : MonoBehaviour
 
     [Header("寄りの演出")]
     [SerializeField]
-    private Vector3 m_StartLocalPos = new Vector3(0.6f, 1.5f, 4.0f); // 斜め前の上から
+    private Vector3 m_StartLocalPos = new Vector3(0.0f, 1.5f, 4.0f); // 斜め前の上から
     [SerializeField]
     private Vector3 m_EndLocalPos = new Vector3(0.0f, 0.1f, 1.5f);   // 正面の目線の高さ
     [SerializeField]
@@ -44,6 +40,15 @@ public class ResultCamera : MonoBehaviour
     private float m_MaxDistanceRate = 0.5f; // 相手までの距離に対して、カメラを前に出せる上限の割合
     [SerializeField]
     private float m_MinZ = 1.0f;            // 近づきすぎないための下限
+
+
+    [SerializeField]
+    private float m_CameraYaw = 90.0f; //カメラ正面を0度とした勝者の向き
+
+    [SerializeField]
+    private float m_WinnerYaw = 90.0f;
+
+    private Quaternion m_WinnerRotation;
 
     private Transform m_Winner;
     private Vector3 m_StartPos;
@@ -77,11 +82,6 @@ public class ResultCamera : MonoBehaviour
 
     private IEnumerator ResultRoutine(Transform winner, Transform loser)
     {
-        //HPバーの非表示
-        m_HpBar.SetActive(false);
-
-        m_WinMarker.SetActive(false);
-
         // KOの余韻を見せてから暗転
         yield return new WaitForSecondsRealtime(m_WaitBeforeFade);
         yield return m_Fade.FadeOut(m_FadeTime);
@@ -97,27 +97,25 @@ public class ResultCamera : MonoBehaviour
 
     private void Show(Transform winner, Transform loser)
     {
+
+        m_PlayUI.SetActive(false);
+
         m_Winner = winner;
         m_Elapsed = 0.0f;
 
-        // 勝者から相手への水平方向と距離
-        Vector3 toLoser = loser.position - winner.position;
-        toLoser.y = 0.0f;
-        float dist = toLoser.magnitude;
-        Vector3 dir = dist > 0.01f ? toLoser / dist : winner.forward;
+        // 相手の位置に関係なく、常に同じ方向から映す
+        Quaternion cameraRotation = Quaternion.Euler(0.0f, m_CameraYaw, 0.0f);
 
-        // 相手に食い込まないよう、前に出す距離を制限
-        float maxZ = Mathf.Max(dist * m_MaxDistanceRate, m_MinZ);
         m_StartPos = m_StartLocalPos;
         m_EndPos = m_EndLocalPos;
-        m_StartPos.z = Mathf.Min(m_StartPos.z, maxZ);
-        m_EndPos.z = Mathf.Min(m_EndPos.z, maxZ);
 
-        m_Pivot.SetPositionAndRotation(
-            m_Winner.position + m_PivotOffset,
-            Quaternion.LookRotation(dir, Vector3.up));
+        m_Pivot.SetPositionAndRotation(winner.position + m_PivotOffset, cameraRotation);
+
+        // 勝者の向きはカメラ基準
+        m_WinnerRotation = cameraRotation * Quaternion.Euler(0.0f, m_WinnerYaw, 0.0f);
 
         m_WinCam.transform.localPosition = m_StartPos;
+        m_WinCam.transform.localRotation = Quaternion.Euler(0.0f, 180.0f, 0.0f);
         m_WinCam.SetActive(true);
     }
 
@@ -147,6 +145,13 @@ public class ResultCamera : MonoBehaviour
         Vector3 pos = Vector3.Lerp(m_StartPos, m_EndPos, m_Ease.Evaluate(rate));
         pos.y = Mathf.Lerp(m_StartPos.y, m_EndPos.y, m_HeightEase.Evaluate(rate));
         m_WinCam.transform.localPosition = pos;
+    }
+
+    private void LateUpdate()
+    {
+        if (m_Winner == null) return;
+
+        m_Winner.rotation = m_WinnerRotation;
     }
 
     private static Transform FindPlayer(int index)

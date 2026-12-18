@@ -817,7 +817,16 @@ public class Player : NetworkBehaviour
             //無敵状態の相手は攻撃対象ではない
             if (!target.CanTakeHit) continue;
 
+
+            //剣の中心に近い、HurtBox上の点をヒット位置にする
+
+            Vector3 hitPosition = m_HitBuffer[i].ClosestPoint(center);
+
             target.TakeDamage(data, this.transform.position.x);
+
+            //全クライアントでヒットエフェクトを再生
+            RPC_PlayEffect(EffectType.Hit, hitPosition, this.transform.rotation);
+            
             return true;
         }
 
@@ -839,6 +848,19 @@ public class Player : NetworkBehaviour
 
         target = hurtBox.Owner;
         return true;
+    }
+
+    #endregion
+
+    #region エフェクト
+
+    [Rpc(RpcSources.StateAuthority,RpcTargets.All)]
+    private void RPC_PlayEffect(EffectType type, Vector3 position,Quaternion rotation)
+    {
+        if(EffectManager.Instance != null)
+        {
+            EffectManager.Instance.Play(type, position, rotation);
+        }
     }
 
     #endregion
