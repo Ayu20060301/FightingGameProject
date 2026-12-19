@@ -857,9 +857,9 @@ public class Player : NetworkBehaviour
     [Rpc(RpcSources.StateAuthority,RpcTargets.All)]
     private void RPC_PlayEffect(EffectType type, Vector3 position,Quaternion rotation)
     {
-        if(EffectManager.Instance != null)
+        if(EffectManager.instance != null)
         {
-            EffectManager.Instance.Play(type, position, rotation);
+            EffectManager.instance.Play(type, position, rotation);
         }
     }
 

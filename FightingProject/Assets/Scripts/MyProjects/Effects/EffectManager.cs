@@ -2,10 +2,8 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using UnityEngine;
 
-public class EffectManager : MonoBehaviour
+public class EffectManager : SingletonMonoBehaviour<EffectManager>
 {
-   public static EffectManager Instance { get; private set; }
-
     [SerializeField]
     private EffectDatabase database;
 
@@ -15,17 +13,8 @@ public class EffectManager : MonoBehaviour
 
     private readonly List<(EffectType type, ParticleSystem ps)> active = new();
 
-    private void Awake()
+    protected override void Awake()
     {
-        if(Instance != null && Instance != this)
-        {
-            Destroy(this.gameObject);
-            return;
-        }
-
-        Instance = this;
-
-
         foreach(var entry in database.entries)
         {
             if (entry.prefab == null) continue;
@@ -38,14 +27,6 @@ public class EffectManager : MonoBehaviour
             {
                 pool.Push(Create(entry.prefab));
             }
-        }
-    }
-
-    private void OnDestroy()
-    {
-        if(Instance == this)
-        {
-            Instance = null;
         }
     }
 
