@@ -46,7 +46,7 @@ public class PlayerWalkState : PlayerState
         }
 
         //迎撃技
-        if (m_Player.Input.IsUpAttack && m_Player.IsInputBackward)
+        if(m_Player.Input.IsUpAttack && m_Player.IsInputBackward)
         {
             m_Player.ChangeState(m_Player.GeigekiAttackState);
             return;
@@ -79,7 +79,7 @@ public class PlayerWalkState : PlayerState
     /// </summary>
     private AnimationState GetWalkAnimation()
     {
-        return m_Player.IsMovingBackward
+        return m_Player.IsInputBackward
             ? AnimationState.BackWalk
             : AnimationState.Walk;
     }

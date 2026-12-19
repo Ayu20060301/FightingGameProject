@@ -63,6 +63,14 @@ public class Player : NetworkBehaviour
     [SerializeField]
     private HitBox m_SwordHitBox;
 
+    [Header("移動制限")]
+    [SerializeField]
+    private float m_StageMinX = -10.0f;
+    [SerializeField]
+    private float m_StageMaxX = 10.0f;
+    [SerializeField]
+    private float m_MaxPlayerDistance = 8.0f;
+
     #endregion
 
 
@@ -144,7 +152,6 @@ public class Player : NetworkBehaviour
     public PlayerAirAttackState AirAttackState { get; private set; }
     public PlayerCrouchAttackState CrouchAttackState { get; private set; }
     public PlayerAntiAirState AntiAirState { get; private set; }
-    public PlayerChargeAttackState ChargeAttackState { get; private set; }
     public PlayerAerialAttackState AerialAttackState { get; private set; }
     public PlayerGeigekiAttackState GeigekiAttackState { get; private set; }
     public PlayerHitState HitState { get; private set; }
@@ -239,7 +246,6 @@ public class Player : NetworkBehaviour
         CurrentState == AirAttackState ||
         CurrentState == CrouchAttackState ||
         CurrentState == AntiAirState ||
-        CurrentState == ChargeAttackState ||
         CurrentState == AerialAttackState ||
         CurrentState == GeigekiAttackState;
         
@@ -329,7 +335,6 @@ public class Player : NetworkBehaviour
         AirAttackState = new PlayerAirAttackState(this);
         CrouchAttackState = new PlayerCrouchAttackState(this);
         AntiAirState = new PlayerAntiAirState(this);
-        ChargeAttackState = new PlayerChargeAttackState(this);
         AerialAttackState = new PlayerAerialAttackState(this);
         GeigekiAttackState = new PlayerGeigekiAttackState(this);
         HitState = new PlayerHitState(this);
@@ -339,6 +344,7 @@ public class Player : NetworkBehaviour
         DownState = new PlayerDownState(this);
         WinState = new PlayerWinState(this);
     }
+
     /// <summary>
     /// FightCameraの追従対象へ登録・解除する
     /// </summary>
@@ -373,6 +379,32 @@ public class Player : NetworkBehaviour
 
     #endregion
 
+    #region 移動制限
+
+    /// <summary>
+    /// ステージ範囲と、相手との最大距離の範囲内に収める
+    /// </summary>
+    private void  ClampPosition()
+    {
+        float x = this.transform.position.x;
+        
+        float minX = m_StageMinX;
+        float maxX = m_StageMaxX;
+
+        if(m_Opponent != null)
+        {
+            float ox = m_Opponent.transform.position.x;
+            minX = Mathf.Max(minX, ox - m_MaxPlayerDistance);
+            maxX = Mathf.Min(maxX, ox + m_MaxPlayerDistance);
+        }
+
+        float clampedX = Mathf.Clamp(x, minX, maxX);
+        if (Mathf.Approximately(clampedX, x)) return;
+
+        m_Controller.Move(new Vector3(clampedX - x, 0.0f, 0.0f));
+    }
+
+    #endregion
 
     #region ラウンド管理
 
@@ -576,6 +608,7 @@ public class Player : NetworkBehaviour
         m_Controller.Move(delta);
 
         ResolveOverlap();
+        ClampPosition();
     }
 
     /// <summary>
@@ -891,7 +924,6 @@ public class Player : NetworkBehaviour
     public bool IsForwardAttackFinished() => IsAnimationFinished(AnimationState.ForwardAttack);
     public bool IsAirAttackFinished() => IsAnimationFinished(AnimationState.AirAttack);
     public bool IsCrouchAttackFinished() => IsAnimationFinished(AnimationState.CrouchAttack);
-    public bool IsChargeAttackFinished() => IsAnimationFinished(AnimationState.ChargeAttack);
     public bool IsAerialAttackFinished() => IsAnimationFinished(AnimationState.AerialAttack);
     public bool IsGeigekiAttackFinished() => IsAnimationFinished(AnimationState.GeigekiAttack);
     #endregion

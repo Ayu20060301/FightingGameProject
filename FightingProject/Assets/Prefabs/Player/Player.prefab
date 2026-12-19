@@ -434,13 +434,9 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 8
   m_SwordHitBox: {fileID: 7330631417924569282}
-  m_JumpHeight: 1.5
-  m_JumpMoveSpeed: 3
-  m_JumpBufferTime: 0.1
-  m_WeaponRoot: {fileID: 1500692079965173499}
-  m_WeaponPhysicsCollider: {fileID: 0}
-  m_DropForce: 2
-  m_DropTorque: 6
+  m_StageMinX: -8
+  m_StageMaxX: 8
+  m_MaxPlayerDistance: 6
   _HP: 0
   _PlayerIndex: -1
 --- !u!114 &-427984585944470165
